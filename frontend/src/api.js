@@ -20,8 +20,11 @@ function isCustomerRequest(url) {
     url.startsWith("/api/notifications");
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
 function getApiUrl(url) {
-  return url.startsWith("/api/") ? url : `/api${url}`;
+  const path = url.startsWith("/api/") ? url : `/api${url}`;
+  return `${API_BASE_URL}${path}`;
 }
 
 async function request(url, options = {}) {
