@@ -1,6 +1,7 @@
 
 import { Link } from "react-router-dom";
 import FoodieBrand from "../components/FoodieBrand.jsx";
+import FoodieDishAnimation from "../components/FoodieDishAnimation.jsx";
 import "./LandingPage.css";
 
 const portalCards = [
@@ -106,6 +107,9 @@ export default function LandingPage() {
             </div>
 
             
+            <div className="foodie-landing-dish-showcase">
+              <FoodieDishAnimation />
+            </div>
             <span className="foodie-landing-orbit" />
           </div>
 

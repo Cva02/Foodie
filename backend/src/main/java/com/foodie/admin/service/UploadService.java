@@ -2,8 +2,6 @@
 package com.foodie.admin.service;
 
 import com.cloudinary.Cloudinary;
-import com.cloudinary.utils.ObjectUtils;
-
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -19,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -234,14 +233,13 @@ public class UploadService {
 
         String deliveryType = rawFile ? "authenticated" : "upload";
 
-        Map<String, Object> options = ObjectUtils.asMap(
-                "public_id", publicId,
-                "resource_type", resourceType,
-                "type", deliveryType,
-                "overwrite", false,
-                "unique_filename", false,
-                "use_filename", false
-        );
+        Map<String, Object> options = new HashMap<>();
+        options.put("public_id", publicId);
+        options.put("resource_type", resourceType);
+        options.put("type", deliveryType);
+        options.put("overwrite", false);
+        options.put("unique_filename", false);
+        options.put("use_filename", false);
 
         try {
             cloudinary.uploader().upload(content, options);
@@ -331,11 +329,10 @@ public class UploadService {
 
                 long expiresAt = Instant.now().getEpochSecond() + 300;
 
-                Map<String, Object> options = ObjectUtils.asMap(
-                        "resource_type", "raw",
-                        "type", "authenticated",
-                        "expires_at", expiresAt
-                );
+                Map<String, Object> options = new HashMap<>();
+                options.put("resource_type", "raw");
+                options.put("type", "authenticated");
+                options.put("expires_at", expiresAt);
 
                 url = cloudinary.privateDownload(
                         publicId,

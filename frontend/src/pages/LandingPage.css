@@ -744,3 +744,31 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Foodie animated dish showcase */
+.foodie-landing-dish-showcase {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  margin: 28px auto 8px;
+  padding: 10px 0 20px;
+}
+
+.foodie-landing-dish-showcase .foodie-animation {
+  --fa-size: min(330px, 76vw);
+}
+
+@media (max-width: 760px) {
+  .foodie-landing-dish-showcase {
+    margin-top: 20px;
+    padding-bottom: 12px;
+  }
+
+  .foodie-landing-dish-showcase .foodie-animation {
+    --fa-size: min(300px, 82vw);
+  }
+}

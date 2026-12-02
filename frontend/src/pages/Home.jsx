@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useGeo } from '../context.jsx';
 import RestaurantCard from '../components/RestaurantCard.jsx';
+import FoodieDishCarousel from '../components/FoodieDishCarousel.jsx';
 
 const CUISINES = [
   ['Biryani', 'photo-1563379091339-03246963d51a'],
@@ -264,6 +265,8 @@ export default function Home() {
 
   return (
     <div className="container">
+      <FoodieDishCarousel />
+
       <section className="craving-board">
         <div className="craving-heading">
           <span className="craving-eyebrow">THE FLAVOUR FINDER</span>
