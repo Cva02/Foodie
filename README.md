@@ -1,4 +1,4 @@
-# Foodie Customer Portal
+# Foodie  Portal
 
 Swiggy-style customer web app, branded with the logo and colours from `Foodie_5.apk`
 (red `#E23744`, charcoal `#1C1C1C`).
