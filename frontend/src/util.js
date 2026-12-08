@@ -1,5 +1,4 @@
-export const rupee = (n) => 'â‚¹' + Number(n).toLocaleString('en-IN');
-
+export const rupee = (n) => '\u20B9' + Number(n).toLocaleString('en-IN');
 export function timeAgo(iso) {
   const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
   if (s < 60) return 'Just now';

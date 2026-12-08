@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Clock3, IndianRupee, Tag } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useCart, useGeo } from '../context.jsx';
@@ -87,18 +88,27 @@ export default function Restaurant() {
         <div>
           <h1>{r.name}</h1>
           <p className="muted">{r.cuisines}</p>
-          <p className="muted">{r.area}{r.distanceKm != null ? ` â€¢ ${r.distanceKm} km` : ''}</p>
+          <p className="muted">
+  {r.area}{r.distanceKm != null ? ` \u2022 ${r.distanceKm} km` : ''}
+</p>
         </div>
         <div className="rating-box">
           <b><StarIcon size={14} /> {r.rating.toFixed(1)}</b>
           <small>Excellent</small>
         </div>
       </section>
-      <p className="rest-line">ðŸ•‘ {r.deliveryMinutes} mins &nbsp;&nbsp; ðŸ’° â‚¹{r.costForTwo} for two</p>
+      <p className="rest-line">
+  <Clock3 size={17} /> {r.deliveryMinutes} mins
+  &nbsp;&nbsp;
+  <IndianRupee size={17} /> {r.costForTwo} for two
+</p>
       {!r.open && <p className="error">This restaurant is currently closed and not accepting orders.</p>}
 
       {r.offer && (
-        <div className="offer-strip"><b>Deals for you:</b> <span>ðŸ·ï¸ {r.offer}</span></div>
+        <div className="offer-strip">
+  <b>Deals for you:</b>
+  <span><Tag size={15} /> {r.offer}</span>
+</div>
       )}
 
       <div className="menu-tools">
@@ -124,7 +134,7 @@ export default function Restaurant() {
             <article key={item.id} className="dish">
               <div className="dish-info">
                 <VegMark veg={item.veg} />
-                {item.bestseller && <span className="tag">â˜… Bestseller</span>}
+                {item.bestseller && <span className="tag">{"\u2605"} Bestseller</span>}
                 <h4>{item.portion ? `${item.portion === "HALF" ? "Half" : "Full"} ${item.name}` : item.name}</h4>
                 <b>{rupee(item.price)}</b>
                 <p>{item.description}</p>
@@ -148,7 +158,7 @@ export default function Restaurant() {
                   <button className="add-btn" onClick={() => tryAdd(item)} disabled={!r.open || !isDishAvailableToday(item)}>ADD</button>
                 ) : (
                   <div className="stepper float">
-                    <button onClick={() => cart.change(item.id, -1)} aria-label="Remove one">âˆ’</button>
+                    <button onClick={() => cart.change(item.id, -1)} aria-label="Remove one">{"\u2212"}</button>
                     <span>{qty(item.id)}</span>
                     <button onClick={() => cart.change(item.id, 1)} aria-label="Add one" disabled={!r.open || !isDishAvailableToday(item)}>+</button>
                   </div>
@@ -162,7 +172,7 @@ export default function Restaurant() {
       {inCart && cart.count > 0 && (
         <Link to="/cart" className="cart-bar">
           <span>{cart.count} item{cart.count > 1 ? 's' : ''} | {rupee(cart.subtotal)}</span>
-          <b>VIEW CART â€º</b>
+          <b>VIEW CART {"\u203A"}</b>
         </Link>
       )}
 
