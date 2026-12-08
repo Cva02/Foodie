@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, RefreshCw, ImagePlus } from "lucide-react";
-import { sellerApi } from "../api";
+import { sellerApi, resolveAssetUrl } from "../api";
 import { useToast } from "../../context.jsx";
 import "../seller.css";
 
@@ -266,7 +266,7 @@ export default function MenuPage() {
               <article className="seller-menu-card" key={item.id}>
                 <div className="seller-menu-card-image">
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt={item.name} />
+                    <img src={resolveAssetUrl(item.imageUrl)} alt={item.name} />
                   ) : (
                     <span>{item.emoji || "🍽️"}</span>
                   )}

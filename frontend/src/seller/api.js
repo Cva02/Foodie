@@ -24,6 +24,15 @@ function getApiUrl(url) {
   const path = url.startsWith("/api/") ? url : `/api${url}`;
   return `${API_BASE_URL}${path}`;
 }
+export function resolveAssetUrl(url) {
+  if (!url) return "";
+
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  return `${API_BASE_URL}${url.startsWith("/") ? url : `/${url}`}`;
+}
 
 async function request(url, options = {}, authenticated = true) {
   const headers = { ...(options.headers || {}) };
