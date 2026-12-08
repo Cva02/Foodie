@@ -15,9 +15,30 @@ const EMPTY_FORM = {
   bestseller: false,
   inStock: true,
   imageUrl: "",
+  availableDays: "DAILY",
   emoji: "🍽️",
 };
 
+const DAY_LABELS = {
+  SUN: "Sun",
+  MON: "Mon",
+  TUE: "Tue",
+  WED: "Wed",
+  THU: "Thu",
+  FRI: "Fri",
+  SAT: "Sat",
+};
+
+function availabilityLabel(value) {
+  if (!value || value === "DAILY") {
+    return "Available daily";
+  }
+
+  return `Available: ${value
+    .split(",")
+    .map((day) => DAY_LABELS[day] || day)
+    .join(", ")}`;
+}
 export default function MenuPage() {
   const toast = useToast();
   const [items, setItems] = useState([]);
@@ -62,6 +83,7 @@ export default function MenuPage() {
       bestseller: Boolean(item.bestseller),
       inStock: Boolean(item.inStock),
       imageUrl: item.imageUrl || "",
+      availableDays: item.availableDays || "DAILY",
       emoji: item.emoji || "🍽️",
     });
     setImageFile(null);
@@ -212,6 +234,86 @@ export default function MenuPage() {
               placeholder="Describe the dish and its ingredients..." />
           </label>
 
+          <div className="seller-availability-section">
+            <h3>Dish Availability</h3>
+            <p className="seller-muted">
+              Choose which days customers can order this dish.
+            </p>
+
+            <label>
+              <input
+                type="radio"
+                name="availabilityMode"
+                checked={form.availableDays === "DAILY"}
+                onChange={() =>
+                  setForm((current) => ({
+                    ...current,
+                    availableDays: "DAILY",
+                  }))
+                }
+              />
+              Available Daily
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="availabilityMode"
+                checked={form.availableDays !== "DAILY"}
+                onChange={() =>
+                  setForm((current) => ({
+                    ...current,
+                    availableDays: "SUN,MON,TUE,WED,THU,FRI,SAT",
+                  }))
+                }
+              />
+              Select Specific Days
+            </label>
+
+            {form.availableDays !== "DAILY" && (
+              <div className="seller-menu-checkboxes">
+                {[
+                  ["SUN", "Sunday"],
+                  ["MON", "Monday"],
+                  ["TUE", "Tuesday"],
+                  ["WED", "Wednesday"],
+                  ["THU", "Thursday"],
+                  ["FRI", "Friday"],
+                  ["SAT", "Saturday"],
+                ].map(([code, label]) => {
+                  const days = form.availableDays.split(",").filter(Boolean);
+                  const selected = days.includes(code);
+
+                  return (
+                    <label key={code}>
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        disabled={selected && days.length === 1}
+                        onChange={() =>
+                          setForm((current) => {
+                            const currentDays = current.availableDays
+                              .split(",")
+                              .filter(Boolean);
+
+                            const updated = selected
+                              ? currentDays.filter((day) => day !== code)
+                              : [...currentDays, code];
+
+                            return {
+                              ...current,
+                              availableDays: updated.join(","),
+                            };
+                          })
+                        }
+                      />
+                      {label}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           <label className="seller-image-upload">
             <ImagePlus size={18} />
             <span>{imageFile ? imageFile.name : "Choose dish image (optional)"}</span>
@@ -280,6 +382,9 @@ export default function MenuPage() {
                     <span>{item.veg ? "🟢 Veg" : "🔴 Non-veg"}</span>
                   </div>
                   <p className="seller-muted">{item.category}</p>
+                  <p className="seller-muted">
+                    {availabilityLabel(item.availableDays)}
+                  </p>
                   {item.description && <p>{item.description}</p>}
                   <strong className="seller-menu-price">
                     ₹{Number(item.price || 0).toLocaleString("en-IN")}

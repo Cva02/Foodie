@@ -6,6 +6,41 @@ import Modal from '../components/Modal.jsx';
 import { ChevronDown, SearchIcon, StarIcon, VegMark } from '../icons.jsx';
 import { foodPhoto, rupee, tileBg } from '../util.js';
 
+const DAY_LABELS = {
+  SUN: "Sun",
+  MON: "Mon",
+  TUE: "Tue",
+  WED: "Wed",
+  THU: "Thu",
+  FRI: "Fri",
+  SAT: "Sat",
+};
+
+function isDishAvailableToday(item) {
+  const days = item.availableDays;
+
+  if (!days || days.trim().toUpperCase() === "DAILY") {
+    return true;
+  }
+
+  const today = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+  }).format(new Date()).toUpperCase();
+
+  return days.split(",").map((day) => day.trim().toUpperCase()).includes(today);
+}
+
+function availabilityLabel(value) {
+  if (!value || value.trim().toUpperCase() === "DAILY") {
+    return "Available daily";
+  }
+
+  return `Available: ${value
+    .split(",")
+    .map((day) => DAY_LABELS[day.trim().toUpperCase()] || day.trim())
+    .join(", ")}`;
+}
 export default function Restaurant() {
   const { id } = useParams();
   const { loc } = useGeo();
@@ -39,7 +74,7 @@ export default function Restaurant() {
   const qty = (itemId) => (inCart ? cart.cart.items[itemId]?.qty || 0 : 0);
 
   const tryAdd = (item) => {
-    if (!r.open || !item.available) return;
+    if (!r.open || !item.available || !isDishAvailableToday(item)) return;
     if (cart.cart.restaurant && cart.cart.restaurant.id !== r.id) { setPending(item); return; }
     cart.add(r, item);
   };
@@ -52,18 +87,18 @@ export default function Restaurant() {
         <div>
           <h1>{r.name}</h1>
           <p className="muted">{r.cuisines}</p>
-          <p className="muted">{r.area}{r.distanceKm != null ? ` • ${r.distanceKm} km` : ''}</p>
+          <p className="muted">{r.area}{r.distanceKm != null ? ` â€¢ ${r.distanceKm} km` : ''}</p>
         </div>
         <div className="rating-box">
           <b><StarIcon size={14} /> {r.rating.toFixed(1)}</b>
           <small>Excellent</small>
         </div>
       </section>
-      <p className="rest-line">🕑 {r.deliveryMinutes} mins &nbsp;&nbsp; 💰 ₹{r.costForTwo} for two</p>
+      <p className="rest-line">ðŸ•‘ {r.deliveryMinutes} mins &nbsp;&nbsp; ðŸ’° â‚¹{r.costForTwo} for two</p>
       {!r.open && <p className="error">This restaurant is currently closed and not accepting orders.</p>}
 
       {r.offer && (
-        <div className="offer-strip"><b>Deals for you:</b> <span>🏷️ {r.offer}</span></div>
+        <div className="offer-strip"><b>Deals for you:</b> <span>ðŸ·ï¸ {r.offer}</span></div>
       )}
 
       <div className="menu-tools">
@@ -89,10 +124,11 @@ export default function Restaurant() {
             <article key={item.id} className="dish">
               <div className="dish-info">
                 <VegMark veg={item.veg} />
-                {item.bestseller && <span className="tag">★ Bestseller</span>}
+                {item.bestseller && <span className="tag">â˜… Bestseller</span>}
                 <h4>{item.portion ? `${item.portion === "HALF" ? "Half" : "Full"} ${item.name}` : item.name}</h4>
                 <b>{rupee(item.price)}</b>
                 <p>{item.description}</p>
+                <p className="muted">{availabilityLabel(item.availableDays)}</p>
               </div>
               <div className="dish-pic" style={{ background: tileBg(item.id) }}>
                 {foodPhoto(item) ? (
@@ -106,13 +142,15 @@ export default function Restaurant() {
                 ) : <span>{item.emoji}</span>}
                 {!item.available ? (
                   <span className="add-btn off">UNAVAILABLE</span>
+                ) : qty(item.id) === 0 && !isDishAvailableToday(item) ? (
+                  <span className="add-btn off">NOT AVAILABLE TODAY</span>
                 ) : qty(item.id) === 0 ? (
-                  <button className="add-btn" onClick={() => tryAdd(item)} disabled={!r.open}>ADD</button>
+                  <button className="add-btn" onClick={() => tryAdd(item)} disabled={!r.open || !isDishAvailableToday(item)}>ADD</button>
                 ) : (
                   <div className="stepper float">
-                    <button onClick={() => cart.change(item.id, -1)} aria-label="Remove one">−</button>
+                    <button onClick={() => cart.change(item.id, -1)} aria-label="Remove one">âˆ’</button>
                     <span>{qty(item.id)}</span>
-                    <button onClick={() => cart.change(item.id, 1)} aria-label="Add one">+</button>
+                    <button onClick={() => cart.change(item.id, 1)} aria-label="Add one" disabled={!r.open || !isDishAvailableToday(item)}>+</button>
                   </div>
                 )}
               </div>
@@ -124,7 +162,7 @@ export default function Restaurant() {
       {inCart && cart.count > 0 && (
         <Link to="/cart" className="cart-bar">
           <span>{cart.count} item{cart.count > 1 ? 's' : ''} | {rupee(cart.subtotal)}</span>
-          <b>VIEW CART ›</b>
+          <b>VIEW CART â€º</b>
         </Link>
       )}
 

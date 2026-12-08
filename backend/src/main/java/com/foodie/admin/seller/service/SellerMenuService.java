@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
+import java.util.*;
 
 
 @Service
@@ -146,6 +146,31 @@ public class SellerMenuService {
         }
     }
 
+    private String normalizeAvailableDays(String value) {
+        if (value == null || value.isBlank()
+                || "DAILY".equalsIgnoreCase(value.trim())) {
+            return "DAILY";
+        }
+
+        List<String> validDays = List.of(
+                "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT");
+
+        List<String> selected = Arrays.stream(value.toUpperCase(Locale.ROOT).split(","))
+                .map(String::trim)
+                .filter(day -> !day.isEmpty())
+                .distinct()
+                .toList();
+
+        if (selected.isEmpty() || !validDays.containsAll(selected)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Select valid available days");
+        }
+
+        return String.join(",",
+                validDays.stream().filter(selected::contains).toList());
+    }
+
     private void apply(MenuItem item, MenuItemRequest request) {
         item.setName(request.name().trim());
         item.setPortion(request.portion().trim().toUpperCase());
@@ -157,6 +182,7 @@ public class SellerMenuService {
         item.setAvailable(request.inStock());
         item.setImageUrl(request.imageUrl());
         item.setEmoji(request.emoji());
+        item.setAvailableDays(normalizeAvailableDays(request.availableDays()));
     }
 
     private MenuItemView toView(MenuItem item) {
@@ -171,7 +197,8 @@ public class SellerMenuService {
                 item.isBestseller(),
                 item.isAvailable(),
                 item.getImageUrl(),
-                item.getEmoji()
+                item.getEmoji(),
+                item.getAvailableDays() == null ? "DAILY" : item.getAvailableDays()
         );
     }
 }

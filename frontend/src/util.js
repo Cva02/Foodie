@@ -1,4 +1,4 @@
-export const rupee = (n) => '₹' + Number(n).toLocaleString('en-IN');
+export const rupee = (n) => 'â‚¹' + Number(n).toLocaleString('en-IN');
 
 export function timeAgo(iso) {
   const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
@@ -86,6 +86,14 @@ const FOOD_PHOTOS = [
   ]],
 ];
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
+function resolveUploadedImage(url) {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${API_BASE_URL}${url.startsWith("/") ? url : `/${url}`}`;
+}
+
 const photoUrl = (id, width) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
 
 function choosePhoto(text, id) {
@@ -98,14 +106,14 @@ function choosePhoto(text, id) {
 }
 
 export function restaurantPhoto(restaurant) {
-  if (restaurant.imageUrl) return restaurant.imageUrl;
+  if (restaurant.imageUrl) return resolveUploadedImage(restaurant.imageUrl);
   const image = RESTAURANT_PHOTOS[restaurant.name.toLowerCase()] ||
     choosePhoto(`${restaurant.cuisines || ''} ${restaurant.name}`, restaurant.id);
   return image ? photoUrl(image, 900) : '';
 }
 
 export function foodPhoto(item) {
-  if (item.imageUrl) return item.imageUrl;
+  if (item.imageUrl) return resolveUploadedImage(item.imageUrl);
   const image = choosePhoto(`${item.name} ${item.category || ''}`, item.id);
   return image ? photoUrl(image, 400) : '';
 }

@@ -39,7 +39,7 @@ public record AddressDto(
                                 int deliveryMinutes, int costForTwo, boolean pureVeg, String area, boolean open,
                                 String offer, Double distanceKm) {}
     public record MenuItemDto(Long id, String name, String description, int price, boolean veg, String category,
-                              boolean bestseller, boolean available, String emoji, String imageUrl, String portion) {}
+                              boolean bestseller, boolean available, String emoji, String imageUrl, String portion, String availableDays) {}
     public record RestaurantDetail(RestaurantDto restaurant, List<MenuItemDto> items) {}
 
     public record OrderLine(@NotNull Long menuItemId, @Min(1) @Max(20) int qty) {}

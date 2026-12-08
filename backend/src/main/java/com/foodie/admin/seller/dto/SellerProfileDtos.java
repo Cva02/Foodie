@@ -1,8 +1,6 @@
-
 package com.foodie.admin.seller.dto;
 
 public final class SellerProfileDtos {
-
     private SellerProfileDtos() {}
 
     public record ProfileView(
@@ -21,5 +19,16 @@ public final class SellerProfileDtos {
             boolean open
     ) {}
 
+    public record ProfileUpdateRequest(
+            String restaurantName,
+            String ownerName,
+            String phone,
+            String cuisine,
+            String address,
+            String city
+    ) {}
+
     public record AvailabilityRequest(boolean open) {}
+
+    public record ImageUploadResponse(String imageUrl) {}
 }

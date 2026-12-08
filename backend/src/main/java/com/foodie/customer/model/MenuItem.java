@@ -23,4 +23,6 @@ public class MenuItem {
     private boolean available = true;
     private String emoji;
     private String imageUrl;
+    @Column(length = 50)
+    private String availableDays = "DAILY";
 }

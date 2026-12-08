@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,6 +63,8 @@ public class OrderService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An item in your cart is not on this restaurant's menu");
             if (!mi.isAvailable())
                 throw new ResponseStatusException(HttpStatus.CONFLICT, mi.getName() + " is currently unavailable");
+            if (!isAvailableToday(mi))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, mi.getName() + " is not available today");
             OrderItem oi = new OrderItem();
             oi.setOrder(o);
             oi.setMenuItemId(mi.getId());
@@ -106,11 +111,31 @@ public class OrderService {
             if (!item.isAvailable())
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         item.getName() + " is currently unavailable");
+            if (!isAvailableToday(item))
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        item.getName() + " is not available today");
             itemTotal += item.getPrice() * line.qty();
         }
         return couponQuote(uid, couponCode, itemTotal);
     }
 
+    private boolean isAvailableToday(MenuItem item) {
+        String availableDays = item.getAvailableDays();
+
+        if (availableDays == null || availableDays.isBlank()
+                || "DAILY".equalsIgnoreCase(availableDays.trim())) {
+            return true;
+        }
+
+        String today = LocalDate.now(ZoneId.of("Asia/Kolkata"))
+                .getDayOfWeek()
+                .name()
+                .substring(0, 3);
+
+        return Arrays.stream(availableDays.split(","))
+                .map(String::trim)
+                .anyMatch(today::equals);
+    }
     private CouponQuote couponQuote(Long uid, String couponCode, int itemTotal) {
         if (couponCode == null || couponCode.isBlank()) return new CouponQuote(null, itemTotal, 0);
 

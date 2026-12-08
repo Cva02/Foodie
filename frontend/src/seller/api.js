@@ -189,6 +189,19 @@ export const sellerApi = {
   // Dashboard summary
   getSummary: () => request("/api/seller/summary"),
   getProfile: () => request("/api/seller/profile"),
+
+  updateProfile: (data) =>
+    jsonBody("PUT", "/api/seller/profile", data),
+
+  uploadRestaurantImage: (file) => {
+    const form = new FormData();
+    form.append("file", file);
+
+    return request("/api/seller/profile/upload-image", {
+      method: "POST",
+      body: form,
+    });
+  },
   updateAvailability: (open) =>
     jsonBody("PATCH", "/api/seller/profile/availability", { open }),
 

@@ -1438,3 +1438,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Seller Profile Editor */
+.seller-profile-page .seller-form-grid label {
+  color: var(--ink, #1c1c1c);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.seller-profile-page .seller-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #e8eaee);
+  border-radius: 9px;
+  background: var(--card, #fff);
+  color: var(--ink, #1c1c1c);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.seller-profile-page .seller-input:focus {
+  border-color: var(--red, #e23744);
+  box-shadow: 0 0 0 3px rgba(226, 55, 68, 0.10);
+}
+
+.seller-profile-page .seller-profile-card form h3 {
+  color: var(--ink, #1c1c1c);
+  font-size: 18px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 600px) {
+  .seller-profile-page .seller-profile-card form {
+    padding: 16px !important;
+  }
+
+  .seller-profile-page .seller-profile-cover {
+    height: 170px;
+  }
+}

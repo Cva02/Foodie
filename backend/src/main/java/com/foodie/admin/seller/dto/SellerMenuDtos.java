@@ -14,7 +14,8 @@ public final class SellerMenuDtos {
             boolean bestseller,
             boolean inStock,
             String imageUrl,
-            String emoji
+            String emoji,
+            String availableDays
     ) {}
 
     public record MenuItemView(
@@ -28,7 +29,8 @@ public final class SellerMenuDtos {
             boolean bestseller,
             boolean inStock,
             String imageUrl,
-            String emoji
+            String emoji,
+            String availableDays
     ) {}
 
     public record ImageUploadResponse(String url) {}
