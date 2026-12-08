@@ -139,7 +139,8 @@ public class DummyData {
                     "S" + (si + 1), s[si][0],
                     hasRider ? "R" + (ri + 1) : null,
                     hasRider ? r[ri][0] : null,
-                    items, amount, status, payments[i % payments.length], c[ci][5] + ", " + c[ci][4], placedAt));
+                    items, amount, status, payments[i % payments.length],
+c[ci][5] + ", " + c[ci][4], placedAt, null, null));
         }
 
         // ------------------------------------------------------------------ customers

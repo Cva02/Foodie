@@ -66,7 +66,7 @@ public class RestaurantService {
 
     private MenuItemDto dto(MenuItem m) {
         return new MenuItemDto(m.getId(), m.getName(), m.getDescription(), m.getPrice(), m.isVeg(), m.getCategory(),
-                m.isBestseller(), m.isAvailable(), m.getEmoji(), m.getImageUrl());
+                m.isBestseller(), m.isAvailable(), m.getEmoji(), m.getImageUrl(), m.getPortion());
     }
 
     static double haversine(double lat1, double lon1, double lat2, double lon2) {

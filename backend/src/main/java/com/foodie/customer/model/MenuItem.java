@@ -13,6 +13,7 @@ public class MenuItem {
     @Column(nullable = false)
     private Long restaurantId;
     private String name;
+    private String portion;
     @Column(length = 500)
     private String description;
     private int price;

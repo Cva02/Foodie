@@ -10,7 +10,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication(
     scanBasePackages = {
         "com.foodie.admin",
-        "com.foodie.customer"
+        "com.foodie.customer",
+        "com.foodie.common"
     }
 )
 @EntityScan(basePackages = {

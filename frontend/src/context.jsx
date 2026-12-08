@@ -127,7 +127,7 @@ export function CartProvider({ children }) {
       const cur = base.items[item.id];
       return {
         restaurant: { id: restaurant.id, name: restaurant.name, area: restaurant.area },
-        items: { ...base.items, [item.id]: { id: item.id, name: item.name, price: item.price, veg: item.veg, qty: cur ? cur.qty + 1 : 1 } },
+        items: { ...base.items, [item.id]: { id: item.id, name: item.name, portion: item.portion, price: item.price, veg: item.veg, qty: cur ? cur.qty + 1 : 1 } },
       };
     });
 

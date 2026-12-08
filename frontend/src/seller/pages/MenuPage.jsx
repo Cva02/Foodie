@@ -7,6 +7,7 @@ import "../seller.css";
 
 const EMPTY_FORM = {
   name: "",
+  portion: "FULL",
   description: "",
   price: "",
   veg: true,
@@ -53,6 +54,7 @@ export default function MenuPage() {
     setEditingId(item.id);
     setForm({
       name: item.name || "",
+      portion: item.portion || "FULL",
       description: item.description || "",
       price: String(item.price ?? ""),
       veg: Boolean(item.veg),
@@ -177,6 +179,14 @@ export default function MenuPage() {
             </label>
 
             <label>
+              Portion *
+              <select name="portion" value={form.portion} onChange={updateField} required>
+                <option value="HALF">Half</option>
+                <option value="FULL">Full</option>
+              </select>
+            </label>
+
+            <label>
               Category *
               <input name="category" value={form.category} onChange={updateField}
                 placeholder="e.g. Main Course" required />
@@ -266,7 +276,7 @@ export default function MenuPage() {
                 </div>
                 <div className="seller-menu-card-body">
                   <div className="seller-menu-card-title">
-                    <h3>{item.name}</h3>
+                    <h3>{item.portion ? `${item.portion === "HALF" ? "Half" : "Full"} ${item.name}` : item.name}</h3>
                     <span>{item.veg ? "🟢 Veg" : "🔴 Non-veg"}</span>
                   </div>
                   <p className="seller-muted">{item.category}</p>

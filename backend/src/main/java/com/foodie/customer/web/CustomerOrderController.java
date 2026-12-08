@@ -5,6 +5,9 @@ import com.foodie.customer.service.OrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 @RestController
@@ -38,6 +41,21 @@ public class CustomerOrderController {
                            @RequestBody(required = false) CancelReq req) {
         return orders.cancel(uid, id, req == null ? null : req.reason());
     }
+    @GetMapping("/{id}/invoice")
+public ResponseEntity<byte[]> downloadInvoice(
+        @RequestAttribute("uid") Long uid,
+        @PathVariable Long id) {
+
+    byte[] pdf = orders.downloadInvoice(uid, id);
+
+    String orderNumber = "FD" + (10000 + id);
+
+    return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=\"Foodie-Invoice-" + orderNumber + ".pdf\"")
+            .contentType(MediaType.APPLICATION_PDF)
+            .body(pdf);
+}
 
     @PostMapping("/{id}/rider-rating")
     public OrderDto rateRider(@RequestAttribute("uid") Long uid, @PathVariable Long id,

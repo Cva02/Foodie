@@ -15,6 +15,7 @@ public class OrderItem {
     private OrderEntity order;
     private Long menuItemId;
     private String name;
+    private String portion;
     private int price;
     private int qty;
     private boolean veg;

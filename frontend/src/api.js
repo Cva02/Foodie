@@ -75,18 +75,29 @@ async function request(url, options = {}) {
   return body;
 }
 
-async function requestBlob(url) {
-  const token = auth.getToken();
+
+async function requestBlob(url, customerRequest = false) {
+  const token = customerRequest ? getToken() : auth.getToken();
   const headers = {};
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(getApiUrl(url), { headers });
+  let res;
 
-  if (res.status === 401) {
-    auth.clear();
+  try {
+    res = await fetch(getApiUrl(url), { headers });
+  } catch {
+    throw new Error("Cannot reach the server. Is the Spring Boot backend running on port 8080?");
+  }
+
+  if (res.status === 401 && token) {
+    if (customerRequest) {
+      window.dispatchEvent(new Event("foodie-unauthorized"));
+    } else {
+      auth.clear();
+    }
   }
 
   if (!res.ok) {
@@ -107,6 +118,7 @@ async function requestBlob(url) {
   return res.blob();
 }
 
+
 const withBody = (method) => (url, body) =>
   request(url, {
     method,
@@ -116,7 +128,8 @@ const withBody = (method) => (url, body) =>
 export const api = {
   get: (url) => request(url),
 
-  getBlob: requestBlob,
+  getBlob: (url) => requestBlob(url),
+getCustomerBlob: (url) => requestBlob(url, true),
 
   post: (url, body) =>
     request(url, {

@@ -401,8 +401,10 @@ private List<Order> allOrders() {
                 status,
                 order.getPaymentMethod(),
                 order.getAddress(),
-                placedAt
-        );
+                placedAt,
+"FD" + (10000 + order.getId()),
+order.getId()
+);
 
         combined.put(id, adminOrder);
         orderTimes.put(id, createdAt);

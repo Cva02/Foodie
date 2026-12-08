@@ -811,9 +811,12 @@
   font-weight: 600;
 }
 
+
 .seller-menu-form input:not([type="checkbox"]):not([type="file"]),
+.seller-menu-form select,
 .seller-menu-form textarea {
   width: 100%;
+  min-height: 44px;
   padding: 11px 12px;
   border: 1px solid #ddd;
   border-radius: 9px;
@@ -824,10 +827,12 @@
 }
 
 .seller-menu-form input:focus,
+.seller-menu-form select:focus,
 .seller-menu-form textarea:focus {
   outline: 2px solid rgba(226, 55, 68, .15);
   border-color: var(--red);
 }
+
 
 .seller-image-upload {
   display: flex !important;

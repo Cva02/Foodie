@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import com.foodie.common.invoice.InvoicePdfService;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +28,8 @@ public class OrderService {
     private final MenuItemRepo menu;
     private final RiderRepository riders;
     private final NotificationService notifications;
+    private final UserRepo users;
+    private final InvoicePdfService invoicePdf;
 
     @Transactional
     public OrderDto place(Long uid, PlaceOrderReq req) {
@@ -61,6 +64,7 @@ public class OrderService {
             oi.setOrder(o);
             oi.setMenuItemId(mi.getId());
             oi.setName(mi.getName());
+            oi.setPortion(mi.getPortion());
             oi.setPrice(mi.getPrice());
             oi.setQty(line.qty());
             oi.setVeg(mi.isVeg());
@@ -138,6 +142,20 @@ public class OrderService {
     public OrderDto get(Long uid, Long id) {
         return toDto(owned(uid, id));
     }
+    @Transactional(readOnly = true)
+public byte[] downloadInvoice(Long uid, Long id) {
+    OrderEntity order = owned(uid, id);
+
+    User customer = users.findById(uid)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Customer not found"));
+
+    Restaurant restaurant = restaurants.findById(order.getRestaurantId())
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Restaurant not found"));
+
+    return invoicePdf.generate(order, customer, restaurant);
+}
 
     @Transactional
     public OrderDto cancel(Long uid, Long id, String reason) {
@@ -184,9 +202,10 @@ public class OrderService {
         RiderDto rider = o.getRiderId() == null ? null : riders.findById(o.getRiderId())
                 .map(x -> new RiderDto(x.getName(), x.getPhone(), x.getVehicle())).orElse(null);
         List<OrderItemDto> items = o.getItems().stream()
-                .map(i -> new OrderItemDto(i.getMenuItemId(), i.getName(), i.getPrice(), i.getQty(), i.isVeg())).toList();
+                .map(i -> new OrderItemDto(i.getMenuItemId(), i.getName(), i.getPortion(), i.getPrice(), i.getQty(), i.isVeg())).toList();
         return new OrderDto(
         o.getId(),
+        "FD" + (10000 + o.getId()),
         o.getRestaurantId(),
         o.getRestaurantName(),
         o.getStatus().name(),

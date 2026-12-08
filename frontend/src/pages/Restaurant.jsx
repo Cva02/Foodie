@@ -90,7 +90,7 @@ export default function Restaurant() {
               <div className="dish-info">
                 <VegMark veg={item.veg} />
                 {item.bestseller && <span className="tag">★ Bestseller</span>}
-                <h4>{item.name}</h4>
+                <h4>{item.portion ? `${item.portion === "HALF" ? "Half" : "Full"} ${item.name}` : item.name}</h4>
                 <b>{rupee(item.price)}</b>
                 <p>{item.description}</p>
               </div>

@@ -83,6 +83,49 @@ async function request(url, options = {}, authenticated = true) {
   return data;
 }
 
+async function requestBlob(url) {
+  const token = getSellerSession()?.token;
+  const headers = {};
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let response;
+
+  try {
+    response = await fetch(getApiUrl(url), { headers });
+  } catch {
+    throw new Error(
+      "Cannot reach the Foodie server. Please check whether the backend is running on port 8080."
+    );
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    clearSellerSession();
+    window.dispatchEvent(new Event("foodie-seller-unauthorized"));
+  }
+
+  if (!response.ok) {
+    const responseText = await response.text();
+    let data = null;
+
+    try {
+      data = responseText ? JSON.parse(responseText) : null;
+    } catch {
+      // Response was not JSON.
+    }
+
+    const message = [data?.message, data?.reason]
+      .filter(Boolean)
+      .join(": ");
+
+    throw new Error(message || `Request failed (${response.status})`);
+  }
+
+  return response.blob();
+}
+
 const jsonBody = (method, url, body) =>
   request(url, {
     method,
@@ -149,6 +192,9 @@ export const sellerApi = {
       status,
       ...(reason ? { reason } : {}),
     }),
+
+    downloadInvoice: (orderId) =>
+  requestBlob(`/api/seller/orders/${orderId}/invoice`),
 
   // Menu management
   getMenu: () => request("/api/seller/menu"),

@@ -123,6 +123,11 @@ public class SellerMenuService {
                     HttpStatus.BAD_REQUEST, "Dish name is too long");
         }
 
+        if (!"HALF".equalsIgnoreCase(request.portion())
+                && !"FULL".equalsIgnoreCase(request.portion())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Select Half or Full portion");
+        }
         if (request.price() < 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Price cannot be negative");
@@ -143,6 +148,7 @@ public class SellerMenuService {
 
     private void apply(MenuItem item, MenuItemRequest request) {
         item.setName(request.name().trim());
+        item.setPortion(request.portion().trim().toUpperCase());
         item.setDescription(request.description());
         item.setPrice(request.price());
         item.setVeg(request.veg());
@@ -157,6 +163,7 @@ public class SellerMenuService {
         return new MenuItemView(
                 item.getId(),
                 item.getName(),
+                item.getPortion(),
                 item.getDescription(),
                 item.getPrice(),
                 item.isVeg(),

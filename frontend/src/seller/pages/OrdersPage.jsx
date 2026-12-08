@@ -34,6 +34,7 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState(null);
 
   const loadOrders = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true);
@@ -49,6 +50,29 @@ export default function OrdersPage() {
       setRefreshing(false);
     }
   }, [filter, toast]);
+    const downloadInvoice = async (order) => {
+    setDownloadingInvoiceId(order.id);
+
+    try {
+      const blob = await sellerApi.downloadInvoice(order.id);
+      const url = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Foodie-Invoice-${order.orderNumber || order.id}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      toast("Invoice downloaded successfully", "success");
+    } catch (error) {
+      toast(error.message || "Unable to download invoice", "error");
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  };
 
   useEffect(() => {
     loadOrders();
@@ -118,11 +142,23 @@ export default function OrdersPage() {
 )}
 
               <div className="seller-history-footer">
-                <span className="seller-muted">
-                  <Clock3 size={14} /> {formatDate(order.createdAt)}
-                </span>
-                <strong>{formatINR(order.total)}</strong>
-              </div>
+  <span className="seller-muted">
+    <Clock3 size={14} /> {formatDate(order.createdAt)}
+  </span>
+
+  <strong>{formatINR(order.total)}</strong>
+
+  <button
+    type="button"
+    className="seller-btn seller-btn-dark"
+    onClick={() => downloadInvoice(order)}
+    disabled={downloadingInvoiceId === order.id}
+  >
+    {downloadingInvoiceId === order.id
+      ? "Downloading..."
+      : "Download Invoice"}
+  </button>
+</div>
             </article>
           ))}
         </div>

@@ -6,12 +6,14 @@ public record Order(
         String customerName,
         String sellerId,
         String sellerName,
-        String riderId,         // null until a rider is assigned
+        String riderId,
         String riderName,
         String items,
         double amount,
-        String status,          // AWAITING_SELLER | PREPARING | AWAITING_RIDER | ON_THE_WAY | DELIVERED | CANCELLED
-        String payment,         // UPI | CARD | CASH ON DELIVERY
+        String status,
+        String payment,
         String address,
-        String placedAt) {
+        String placedAt,
+        String orderNumber,
+        Long invoiceOrderId) {
 }

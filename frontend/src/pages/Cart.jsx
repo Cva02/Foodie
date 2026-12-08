@@ -220,7 +220,7 @@ export default function Cart() {
         {list.map((i) => (
           <div key={i.id} className="cart-line">
             <VegMark veg={i.veg} />
-            <span className="cl-name">{i.name}</span>
+            <span className="cl-name">{i.portion ? `${i.portion === "HALF" ? "Half" : "Full"} ` : ""}{i.name}</span>
             <div className="stepper">
               <button onClick={() => change(i.id, -1)} aria-label="Remove one">−</button>
               <span>{i.qty}</span>

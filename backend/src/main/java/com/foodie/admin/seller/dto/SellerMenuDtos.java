@@ -6,6 +6,7 @@ public final class SellerMenuDtos {
 
     public record MenuItemRequest(
             String name,
+            String portion,
             String description,
             int price,
             boolean veg,
@@ -19,6 +20,7 @@ public final class SellerMenuDtos {
     public record MenuItemView(
             Long id,
             String name,
+            String portion,
             String description,
             int price,
             boolean veg,

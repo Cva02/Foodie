@@ -7,6 +7,9 @@ import com.foodie.customer.model.OrderStatus;
 import com.foodie.customer.model.User;
 import com.foodie.customer.repo.Repos.OrderRepo;
 import com.foodie.customer.repo.Repos.UserRepo;
+import com.foodie.customer.repo.Repos.RestaurantRepo;
+import com.foodie.customer.model.Restaurant;
+import com.foodie.common.invoice.InvoicePdfService;
 import com.foodie.customer.service.NotificationService;
 import com.foodie.admin.seller.dto.SellerOrderDtos.OrderItemView;
 import com.foodie.admin.seller.dto.SellerOrderDtos.OrderView;
@@ -30,16 +33,22 @@ public class SellerOrderService {
     private final SellerRepository sellers;
     private final OrderRepo orders;
     private final UserRepo users;
+    private final RestaurantRepo restaurants;
+    private final InvoicePdfService invoicePdf;
     private final NotificationService notifications;
 
     public SellerOrderService(
             SellerRepository sellers,
             OrderRepo orders,
             UserRepo users,
+            RestaurantRepo restaurants,
+            InvoicePdfService invoicePdf,
             NotificationService notifications) {
         this.sellers = sellers;
         this.orders = orders;
         this.users = users;
+        this.restaurants = restaurants;
+        this.invoicePdf = invoicePdf;
         this.notifications = notifications;
     }
 
@@ -138,6 +147,26 @@ order.setRiderDeliveryStage("READY");
         OrderEntity saved = orders.save(order);
         User customer = users.findById(saved.getUserId()).orElse(null);
         return toView(saved, customer);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] downloadInvoice(String sellerId, Long orderId) {
+        Seller seller = activeSeller(sellerId);
+
+        OrderEntity order = orders.findById(orderId)
+                .filter(o -> seller.getRestaurantId().equals(o.getRestaurantId()))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Order not found"));
+
+        User customer = users.findById(order.getUserId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Customer not found"));
+
+        Restaurant restaurant = restaurants.findById(order.getRestaurantId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Restaurant not found"));
+
+        return invoicePdf.generate(order, customer, restaurant);
     }
 
     private Seller activeSeller(String sellerId) {

@@ -80,7 +80,7 @@ public class FoodOrder {
         String placedAt = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH)
                 .withZone(ZoneId.systemDefault()).format(createdAt);
         return new Order(id, customerId, customerName, sellerId, sellerName, riderId, riderName,
-                itemSummary, amount, status, payment, deliveryAddress, placedAt);
+                itemSummary, amount, status, payment, deliveryAddress, placedAt, null, null);
     }
 
     public void setStatus(String status) {

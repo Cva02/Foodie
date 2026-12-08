@@ -39,7 +39,7 @@ public record AddressDto(
                                 int deliveryMinutes, int costForTwo, boolean pureVeg, String area, boolean open,
                                 String offer, Double distanceKm) {}
     public record MenuItemDto(Long id, String name, String description, int price, boolean veg, String category,
-                              boolean bestseller, boolean available, String emoji, String imageUrl) {}
+                              boolean bestseller, boolean available, String emoji, String imageUrl, String portion) {}
     public record RestaurantDetail(RestaurantDto restaurant, List<MenuItemDto> items) {}
 
     public record OrderLine(@NotNull Long menuItemId, @Min(1) @Max(20) int qty) {}
@@ -60,10 +60,11 @@ public record AddressDto(
 ) {}
     public record CancelReq(String reason) {}
     public record RiderRatingReq(@NotNull @Min(1) @Max(5) Integer rating) {}
-    public record OrderItemDto(Long menuItemId, String name, int price, int qty, boolean veg) {}
+    public record OrderItemDto(Long menuItemId, String name, String portion, int price, int qty, boolean veg) {}
     public record RiderDto(String name, String phone, String vehicle) {}
     public record OrderDto(
         Long id,
+	String orderNumber,
         Long restaurantId,
         String restaurantName,
         String status,

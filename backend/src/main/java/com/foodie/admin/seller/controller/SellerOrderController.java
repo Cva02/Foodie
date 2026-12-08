@@ -6,6 +6,9 @@ import com.foodie.admin.seller.security.SellerAuthInterceptor;
 import com.foodie.admin.seller.service.SellerOrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
@@ -37,4 +40,22 @@ public class SellerOrderController {
                 SellerAuthInterceptor.SELLER_ID_ATTR);
         return orders.updateStatus(sellerId, orderId, body);
     }
+    @GetMapping("/{orderId}/invoice")
+public ResponseEntity<byte[]> downloadInvoice(
+        @PathVariable Long orderId,
+        HttpServletRequest request) {
+
+    String sellerId = (String) request.getAttribute(
+            SellerAuthInterceptor.SELLER_ID_ATTR);
+
+    byte[] pdf = orders.downloadInvoice(sellerId, orderId);
+
+    String orderNumber = "FD" + (10000 + orderId);
+
+    return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=\"Foodie-Invoice-" + orderNumber + ".pdf\"")
+            .contentType(MediaType.APPLICATION_PDF)
+            .body(pdf);
+}
 }

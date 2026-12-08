@@ -44,6 +44,7 @@ export default function Orders() {
   const [busy, setBusy] = useState(false);
   const [selectedRatings, setSelectedRatings] = useState({});
   const [ratingOrderId, setRatingOrderId] = useState(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState(null);
 
   const load = useCallback(() => api.get('/customer/orders').then(setOrders).catch((e) => setError(e.message)), []);
 
@@ -91,6 +92,32 @@ export default function Orders() {
     }
   };
 
+  const downloadInvoice = async (order) => {
+  setDownloadingInvoiceId(order.id);
+
+  try {
+    const blob = await api.getCustomerBlob(
+      `/customer/orders/${order.id}/invoice`
+    );
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Foodie-Invoice-${order.orderNumber || order.id}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(url);
+    toast('Invoice downloaded successfully', 'ok');
+  } catch (e) {
+    toast(e.message, 'error');
+  } finally {
+    setDownloadingInvoiceId(null);
+  }
+};
+
   const reorder = async (o) => {
     try {
       const d = await api.get(`/restaurants/${o.restaurantId}`);
@@ -133,7 +160,7 @@ export default function Orders() {
             <header>
               <div>
                 <h3>{o.restaurantName}</h3>
-                <p className="muted small">ORDER #{o.id} | {dateTime(o.createdAt)}</p>
+                <p className="muted small">ORDER #{o.orderNumber || o.id} | {dateTime(o.createdAt)}</p>
               </div>
               <span className={'status ' + o.status.toLowerCase()}>{STATUS_LABEL[o.status]}</span>
             </header>
@@ -192,7 +219,7 @@ export default function Orders() {
 
             <ul className="order-items">
               {o.items.map((i) => (
-                <li key={i.menuItemId}><VegMark veg={i.veg} /> {i.name} × {i.qty} <span>{rupee(i.price * i.qty)}</span></li>
+                <li key={i.menuItemId}><VegMark veg={i.veg} /> {i.portion ? `${i.portion === "HALF" ? "Half" : "Full"} ` : ""}{i.name} × {i.qty} <span>{rupee(i.price * i.qty)}</span></li>
               ))}
             </ul>
             {pricing.couponCode && pricing.discount > 0 && (
@@ -213,9 +240,19 @@ export default function Orders() {
                 <small className="muted"> • {o.paymentMethod === 'COD' ? 'Pay on delivery' : o.paymentMethod}</small>
               </div>
               <div className="actions">
-                {o.cancellable && <button className="btn danger" onClick={() => { setReason(REASONS[0]); setCancelling(o); }}>CANCEL ORDER</button>}
-                {(o.status === 'DELIVERED' || o.status === 'CANCELLED') && <button className="btn outline" onClick={() => reorder(o)}>REORDER</button>}
-              </div>
+  <button
+    type="button"
+    className="btn outline"
+    onClick={() => downloadInvoice(o)}
+    disabled={downloadingInvoiceId === o.id}
+  >
+    {downloadingInvoiceId === o.id ? 'DOWNLOADING…' : 'DOWNLOAD INVOICE'}
+  </button>
+
+  {o.cancellable && <button className="btn danger" onClick={() => { setReason(REASONS[0]); setCancelling(o); }}>CANCEL ORDER</button>}
+
+  {(o.status === 'DELIVERED' || o.status === 'CANCELLED') && <button className="btn outline" onClick={() => reorder(o)}>REORDER</button>}
+</div>
             </footer>
             {o.cancellable && <p className="small muted">You can cancel until the restaurant starts preparing your food.</p>}
           </article>
