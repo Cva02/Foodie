@@ -8,22 +8,32 @@ import com.foodie.customer.repo.Repos.RestaurantRepo;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 
 
 @Component
 public class CustomerDataSeeder implements CommandLineRunner {
     private final RestaurantRepo restaurants;
     private final MenuItemRepo menu;
+    private final boolean seedDemo;
     
 
-    public CustomerDataSeeder(RestaurantRepo restaurants, MenuItemRepo menu) {
+    public CustomerDataSeeder(
+        RestaurantRepo restaurants,
+        MenuItemRepo menu,
+        @Value("${foodie.seed-demo-data:false}") boolean seedDemo) {
     this.restaurants = restaurants;
     this.menu = menu;
+    this.seedDemo = seedDemo;
 }
 
     @Override
-    public void run(String... args) {
-        if (restaurants.count() > 0) return;
+public void run(String... args) {
+    if (!seedDemo) {
+        return;
+    }
+
+    if (restaurants.count() > 0) return;
 
         Restaurant biryani = r("Spice Route Biryani", "Biryani, North Indian, Mughlai", "🍛", 4.4, 30, 450, false, "MVP Colony", 17.7425, 83.3317, "20% OFF UPTO ₹50");
         i(biryani, "Biryani", "Chicken Dum Biryani", "Long-grain basmati slow cooked with marinated chicken and whole spices.", 289, false, true, "🍗");

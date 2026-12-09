@@ -30,7 +30,7 @@ import { useToast } from "../context.jsx";
 import { isValidServicePinCodePair, normalizeOtpInput } from "../utils/riderValidation.js";
 
 const THEME_STORAGE_KEY = "foodie_rider_theme_v3";
-const money = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+const money = (amount) => `?${Number(amount || 0).toLocaleString("en-IN")}`;
 const prettyStatus = (status) => (status || "").replaceAll("_", " ").toLowerCase()
   .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -156,7 +156,7 @@ function OrderCard({ order, available = false, action, busy, onAction, onView, r
               onClick={() => onAction(order.id, "accept")}
               disabled={busy}
             >
-              {busy ? "Updating…" : "Accept delivery"} <Bike size={16} />
+              {busy ? "Updating�" : "Accept delivery"} <Bike size={16} />
             </button>
             <button
               type="button"
@@ -174,7 +174,7 @@ function OrderCard({ order, available = false, action, busy, onAction, onView, r
             onClick={() => onAction(order.id, currentAction)}
             disabled={busy}
           >
-            {busy ? "Updating…" : actionLabels[currentAction]}
+            {busy ? "Updating�" : actionLabels[currentAction]}
             {currentAction === "picked-up" || currentAction === "delivered"
               ? <Check size={16} />
               : <Bike size={16} />}
@@ -292,12 +292,12 @@ function RiderProfileDialog({ profile, busy, error, onClose, onSave }) {
               required
             />
           </label>
-          <p className="rider-profile-readonly">Email and registration documents can’t be changed here.</p>
+          <p className="rider-profile-readonly">Email and registration documents can�t be changed here.</p>
           {error && <div className="portal-error rider-profile-form-wide" role="alert">{error}</div>}
           <div className="rider-dialog-actions rider-profile-form-wide">
             <button type="button" className="rider-secondary-button" onClick={onClose} disabled={busy}>Cancel</button>
             <button type="submit" className="portal-primary" disabled={busy}>
-              {busy ? "Saving…" : "Save changes"}
+              {busy ? "Saving�" : "Save changes"}
             </button>
           </div>
         </form>
@@ -352,7 +352,7 @@ function OrderOtpDialog({ otpDialog, value, error, busy, onClose, onChange, onSu
           <div className="rider-dialog-actions">
             <button type="button" className="rider-secondary-button" onClick={onClose} disabled={busy}>Cancel</button>
             <button type="submit" className="portal-primary" disabled={busy || value.length !== 6}>
-              {busy ? "Verifying…" : `Verify ${step}`}
+              {busy ? "Verifying�" : `Verify ${step}`}
             </button>
           </div>
         </form>
@@ -370,6 +370,11 @@ export default function RiderAccessPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [registrationStep, setRegistrationStep] = useState(0);
+  const [recoveryMode, setRecoveryMode] = useState("login");
+  const [resetRequestId, setResetRequestId] = useState("");
+  const [resetOtp, setResetOtp] = useState("");
+  const [resetNewPassword, setResetNewPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
   const [registrationStepError, setRegistrationStepError] = useState("");
   const [form, setForm] = useState({
     name: "",
@@ -494,8 +499,8 @@ export default function RiderAccessPage() {
     }, (positionError) => {
       if (active) {
         setLocationNotice(positionError.code === 1
-          ? "Location access is off — allow location access to share live GPS tracking."
-          : "GPS signal unavailable — using your registered service PIN codes.");
+          ? "Location access is off � allow location access to share live GPS tracking."
+          : "GPS signal unavailable � using your registered service PIN codes.");
       }
     }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
 
@@ -540,55 +545,98 @@ export default function RiderAccessPage() {
     setRegistrationStep((current) => Math.min(current + 1, 2));
   };
 
+
   const submitAccess = async (event) => {
-  event.preventDefault();
-  setBusy(true);
-  setError("");
-  setSuccessMessage("");
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setSuccessMessage("");
 
-  try {
-    if (registering) {
-      if (!documents.vehiclePhoto || !documents.licenseDocument) {
-        throw new Error("Upload a vehicle photo and driving licence to register.");
+    try {
+      if (!registering && recoveryMode === "request") {
+        const result = await riderApi.requestPasswordReset(form.email.trim());
+
+        setResetRequestId(result.requestId);
+        setRecoveryMode("confirm");
+        setResetOtp("");
+        setResetNewPassword("");
+        setResetConfirmPassword("");
+        setSuccessMessage(
+          "If the Rider account exists, an OTP has been sent to its registered email address."
+        );
+        toast("Check your email for the OTP.", "ok");
+
+      } else if (!registering && recoveryMode === "confirm") {
+        if (!/^\d{6}$/.test(resetOtp.trim())) {
+          throw new Error("Enter the six-digit OTP.");
+        }
+
+        if (resetNewPassword.length < 8) {
+          throw new Error("New password must contain at least 8 characters.");
+        }
+
+        if (resetNewPassword !== resetConfirmPassword) {
+          throw new Error("The passwords do not match.");
+        }
+
+        const result = await riderApi.confirmPasswordReset(
+          resetRequestId,
+          form.email.trim(),
+          resetOtp.trim(),
+          resetNewPassword
+        );
+
+        setRecoveryMode("login");
+        setResetRequestId("");
+        setResetOtp("");
+        setResetNewPassword("");
+        setResetConfirmPassword("");
+        setForm((current) => ({ ...current, password: "" }));
+        setSuccessMessage(result.message || "Password updated. Please sign in.");
+        toast("Password updated successfully.", "ok");
+
+      } else if (registering) {
+        if (!documents.vehiclePhoto || !documents.licenseDocument) {
+          throw new Error("Upload a vehicle photo and driving licence to register.");
+        }
+
+        const registration = new FormData();
+        registration.append(
+          "rider",
+          new Blob([JSON.stringify(form)], { type: "application/json" }),
+        );
+        registration.append("vehiclePhoto", documents.vehiclePhoto);
+        registration.append("licenseDocument", documents.licenseDocument);
+
+        const result = await riderApi.register(registration);
+
+        setSuccessMessage(
+          result.message || "Your Rider application has been submitted successfully. Please wait for Admin approval before signing in.",
+        );
+        toast("Rider application submitted! Wait for Admin approval.", "ok");
+        setRegistering(false);
+        setRegistrationStep(0);
+        setDocuments({ vehiclePhoto: null, licenseDocument: null });
+        setForm((current) => ({
+          ...current,
+          password: "",
+          bankName: "",
+          accountHolderName: "",
+          bankAccountNumber: "",
+          bankIfsc: "",
+        }));
+      } else {
+        await riderApi.login(form.email, form.password);
+        toast("Signed in to Rider portal", "ok");
+        setForm((current) => ({ ...current, password: "" }));
+        setSuccessMessage("");
       }
-
-      const registration = new FormData();
-      registration.append(
-        "rider",
-        new Blob([JSON.stringify(form)], { type: "application/json" }),
-      );
-      registration.append("vehiclePhoto", documents.vehiclePhoto);
-      registration.append("licenseDocument", documents.licenseDocument);
-
-      const result = await riderApi.register(registration);
-
-      setSuccessMessage(
-        result.message || "Your Rider application has been submitted successfully. Please wait for Admin approval before signing in.",
-      );
-      toast("Rider application submitted! Wait for Admin approval.", "ok");
-      setRegistering(false);
-      setRegistrationStep(0);
-      setDocuments({ vehiclePhoto: null, licenseDocument: null });
-      setForm((current) => ({
-        ...current,
-        password: "",
-        bankName: "",
-        accountHolderName: "",
-        bankAccountNumber: "",
-        bankIfsc: "",
-      }));
-    } else {
-      await riderApi.login(form.email, form.password);
-      toast("Signed in to Rider portal", "ok");
-      setForm((current) => ({ ...current, password: "" }));
-      setSuccessMessage("");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
     }
-  } catch (requestError) {
-    setError(requestError.message);
-  } finally {
-    setBusy(false);
-  }
-};
+  };
 
   const runOrderAction = async (orderId, action, providedOtp) => {
     const requiresOtp = action === "picked-up" || action === "delivered";
@@ -840,7 +888,7 @@ export default function RiderAccessPage() {
               >
                 <Power size={16} />
                 {busyAction === "availability"
-                  ? "Updating…"
+                  ? "Updating�"
                   : onDelivery
                     ? "On delivery"
                     : online
@@ -871,7 +919,7 @@ export default function RiderAccessPage() {
           </section>
 
           {loading && !profile ? (
-            <p className="rider-loading">Loading your rider dashboard…</p>
+            <p className="rider-loading">Loading your rider dashboard�</p>
           ) : (
             <div className="rider-dashboard-panel">
                 {dashboardPage === "current" && (
@@ -892,7 +940,7 @@ export default function RiderAccessPage() {
                           />
                         ))}
                       </div>
-                    ) : <div className="rider-empty">You don’t have an active delivery.</div>}
+                    ) : <div className="rider-empty">You don�t have an active delivery.</div>}
                   </section>
                 )}
 
@@ -995,7 +1043,7 @@ export default function RiderAccessPage() {
                           />
                         </label>
                         <button type="submit" className="portal-primary" disabled={supportBusy}>
-                          <Send size={15} /> {supportBusy ? "Submitting…" : "Submit support request"}
+                          <Send size={15} /> {supportBusy ? "Submitting�" : "Submit support request"}
                         </button>
                       </form>
                       <div className="rider-support-history">
@@ -1008,7 +1056,7 @@ export default function RiderAccessPage() {
                               {new Date(ticket.createdAt).toLocaleString()}
                             </time>
                           </article>
-                        )) : <p className="portal-muted">You haven’t submitted a support request yet.</p>}
+                        )) : <p className="portal-muted">You haven�t submitted a support request yet.</p>}
                       </div>
                     </div>
                   </section>
@@ -1053,7 +1101,7 @@ export default function RiderAccessPage() {
     <div className={`auth-page auth-page-login rider-auth ${registering ? "is-registering" : ""}`}>
       <aside className="auth-side portal-rider">
         <FoodieBrand className="auth-brand" subtitle="Delivery Partner" />
-        <span className="auth-side-kicker">FOODIE · RIDER</span>
+        <span className="auth-side-kicker">FOODIE � RIDER</span>
         <h1>Welcome,<br />Rider.</h1>
         <p>Rider delivery console</p>
         <span className="auth-side-note">Go online, accept nearby orders, verify OTP pickups and track your daily earnings.</span>
@@ -1067,13 +1115,34 @@ export default function RiderAccessPage() {
           className={`auth-card ${registering ? "rider-registration-card" : ""}${registrationStepError ? " has-step-error" : ""}`}
           onSubmit={submitAccess}
         >
-          <div className="auth-card-eyebrow"><span /> {registering ? "RIDER REGISTRATION" : "SECURE SIGN IN"}</div>
-          <h2>{registering ? "Create rider account" : "Rider login"}</h2>
-          <p className="muted">
-            {registering
-              ? "Complete the three steps to apply as a delivery partner."
-              : "Sign in to go online and manage deliveries."}
-          </p>
+          <div className="auth-card-eyebrow">
+  <span />
+  {registering
+    ? "RIDER REGISTRATION"
+    : recoveryMode === "login"
+      ? "SECURE SIGN IN"
+      : "PASSWORD RECOVERY"}
+</div>
+
+<h2>
+  {registering
+    ? "Create rider account"
+    : recoveryMode === "request"
+      ? "Forgot password?"
+      : recoveryMode === "confirm"
+        ? "Reset password"
+        : "Rider login"}
+</h2>
+
+<p className="muted">
+  {registering
+    ? "Complete the three steps to apply as a delivery partner."
+    : recoveryMode === "request"
+      ? "Enter your registered email address to receive a password reset OTP."
+      : recoveryMode === "confirm"
+        ? "Enter the OTP sent to your email and choose a new password."
+        : "Sign in to go online and manage deliveries."}
+</p>
           {registering ? (
             <>
               <ol className="rider-registration-progress" aria-label="Registration steps">
@@ -1290,7 +1359,7 @@ export default function RiderAccessPage() {
                   </button>
                 ) : (
                   <button type="submit" className="btn btn-danger btn-block rider-registration-next" disabled={busy}>
-                    {busy ? "Submitting…" : "Create account"}
+                    {busy ? "Submitting�" : "Create account"}
                   </button>
                 )}
               </div>
@@ -1311,67 +1380,235 @@ export default function RiderAccessPage() {
             </>
           ) : (
             <>
-              <label className="field">
-                <span className="field-label">Email address</span>
-                <span className="input-icon">
-                  <Mail size={16} />
-                  <input
-                    type="email"
-                    autoComplete="username"
-                    placeholder="Rider email"
-                    value={form.email}
-                    onChange={updateForm("email")}
-                    required
-                  />
-                </span>
-              </label>
-              <label className="field">
-                <span className="field-label">Password</span>
-                <span className="input-icon">
-                  <Lock size={16} />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    placeholder="Password"
-                    value={form.password}
-                    onChange={updateForm("password")}
-                    required
-                  />
+              {recoveryMode === "request" ? (
+                <>
+                  <label className="field">
+                    <span className="field-label">Registered email address</span>
+                    <span className="input-icon">
+                      <Mail size={16} />
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        placeholder="Rider email"
+                        value={form.email}
+                        onChange={updateForm("email")}
+                        required
+                      />
+                    </span>
+                  </label>
+
+                  {successMessage && (
+                    <div className="portal-notice" role="status">{successMessage}</div>
+                  )}
+                  {error && (
+                    <div className="form-error" role="alert">{error}</div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="btn btn-danger btn-block"
+                    disabled={busy || !form.email.trim()}
+                  >
+                    {busy ? "Sending OTP�" : "Send OTP"}
+                  </button>
+
                   <button
                     type="button"
-                    className="eye"
-                    onClick={() => setShowPassword((value) => !value)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="password-reset-link"
+                    onClick={() => {
+                      setRecoveryMode("login");
+                      setError("");
+                      setSuccessMessage("");
+                    }}
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    Back to login
                   </button>
-                </span>
-              </label>
-              {successMessage && <div className="portal-notice" role="status">{successMessage}</div>}
-              {error && <div className="form-error" role="alert">{error}</div>}
-              <button type="submit" className="btn btn-danger btn-block" disabled={busy || !form.email || !form.password}>
-                {busy ? "Signing in…" : "Log in"}
-              </button>
-              <div className="portal-auth-links">
-                <button
-                  type="button"
-                  className="password-reset-link"
-                  onClick={() => {
-                    setRegistering(true);
-                    setRegistrationStep(0);
-                    setRegistrationStepError("");
-                    setError("");
-                  }}
-                >
-                  New rider? Create an account
-                </button>
-              </div>
-              <div className="admin-portal-links">
-                <span>Switch portal</span>
-                <Link to="/login">Customer</Link>
-                <Link to="/seller/login">Seller</Link>
-                <Link to="/admin/login">Admin</Link>
-              </div>
+                </>
+              ) : recoveryMode === "confirm" ? (
+                <>
+                  <label className="field">
+                    <span className="field-label">Registered email address</span>
+                    <span className="input-icon">
+                      <Mail size={16} />
+                      <input
+                        type="email"
+                        value={form.email}
+                        readOnly
+                        required
+                      />
+                    </span>
+                  </label>
+
+                  <label className="field">
+                    <span className="field-label">Six-digit OTP</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="Enter OTP"
+                      value={resetOtp}
+                      onChange={(event) =>
+                        setResetOtp(event.target.value.replace(/\D/g, "").slice(0, 6))
+                      }
+                      maxLength={6}
+                      required
+                    />
+                  </label>
+
+                  <label className="field">
+                    <span className="field-label">New password</span>
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="At least 8 characters"
+                      value={resetNewPassword}
+                      onChange={(event) => setResetNewPassword(event.target.value)}
+                      minLength={8}
+                      maxLength={100}
+                      required
+                    />
+                  </label>
+
+                  <label className="field">
+                    <span className="field-label">Confirm new password</span>
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="Re-enter new password"
+                      value={resetConfirmPassword}
+                      onChange={(event) => setResetConfirmPassword(event.target.value)}
+                      minLength={8}
+                      maxLength={100}
+                      required
+                    />
+                  </label>
+
+                  {successMessage && (
+                    <div className="portal-notice" role="status">{successMessage}</div>
+                  )}
+                  {error && (
+                    <div className="form-error" role="alert">{error}</div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="btn btn-danger btn-block"
+                    disabled={
+                      busy ||
+                      resetOtp.length !== 6 ||
+                      resetNewPassword.length < 8 ||
+                      !resetConfirmPassword
+                    }
+                  >
+                    {busy ? "Updating password�" : "Reset password"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="password-reset-link"
+                    onClick={() => {
+                      setRecoveryMode("login");
+                      setResetRequestId("");
+                      setResetOtp("");
+                      setResetNewPassword("");
+                      setResetConfirmPassword("");
+                      setError("");
+                      setSuccessMessage("");
+                    }}
+                  >
+                    Back to login
+                  </button>
+                </>
+              ) : (
+                <>
+                  <label className="field">
+                    <span className="field-label">Email address</span>
+                    <span className="input-icon">
+                      <Mail size={16} />
+                      <input
+                        type="email"
+                        autoComplete="username"
+                        placeholder="Rider email"
+                        value={form.email}
+                        onChange={updateForm("email")}
+                        required
+                      />
+                    </span>
+                  </label>
+
+                  <label className="field">
+                    <span className="field-label">Password</span>
+                    <span className="input-icon">
+                      <Lock size={16} />
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        placeholder="Password"
+                        value={form.password}
+                        onChange={updateForm("password")}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="eye"
+                        onClick={() => setShowPassword((value) => !value)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </span>
+                  </label>
+
+                  {successMessage && (
+                    <div className="portal-notice" role="status">{successMessage}</div>
+                  )}
+                  {error && (
+                    <div className="form-error" role="alert">{error}</div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="btn btn-danger btn-block"
+                    disabled={busy || !form.email || !form.password}
+                  >
+                    {busy ? "Signing in�" : "Log in"}
+                  </button>
+
+                  <div className="portal-auth-links">
+                    <button
+                      type="button"
+                      className="password-reset-link"
+                      onClick={() => {
+                        setRecoveryMode("request");
+                        setError("");
+                        setSuccessMessage("");
+                      }}
+                    >
+                      Forgot password?
+                    </button>
+
+                    <button
+                      type="button"
+                      className="password-reset-link"
+                      onClick={() => {
+                        setRegistering(true);
+                        setRegistrationStep(0);
+                        setRegistrationStepError("");
+                        setError("");
+                      }}
+                    >
+                      New rider? Create an account
+                    </button>
+                  </div>
+
+                  <div className="admin-portal-links">
+                    <span>Switch portal</span>
+                    <Link to="/login">Customer</Link>
+                    <Link to="/seller/login">Seller</Link>
+                    <Link to="/admin/login">Admin</Link>
+                  </div>
+                </>
+              )}
             </>
           )}
         </form>
@@ -1379,6 +1616,3 @@ export default function RiderAccessPage() {
     </div>
   );
 }
-
-
-

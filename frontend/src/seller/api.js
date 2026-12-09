@@ -142,6 +142,7 @@ const jsonBody = (method, url, body) =>
   });
 
 export const sellerApi = {
+
   // Authentication
   login: async (email, password) => {
     const session = await request(
@@ -157,9 +158,33 @@ export const sellerApi = {
     return session;
   },
 
+  requestPasswordReset: (email) =>
+    request(
+      "/api/seller/auth/password-reset/request",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      },
+      false
+    ),
+
+  confirmPasswordReset: (requestId, email, otp, newPassword) =>
+    request(
+      "/api/seller/auth/password-reset/confirm",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          requestId,
+          email,
+          otp,
+          newPassword,
+        }),
+      },
+      false
+    ),
+
   logout: () => clearSellerSession(),
   getSession: getSellerSession,
-
     // Public seller registration
   uploadApplicationDocument: (type, file) => {
     const form = new FormData();

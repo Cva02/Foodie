@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
+import java.time.Instant;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +34,7 @@ public class AccountService {
         u.setEmail(email);
         u.setPhone(r.phone().trim());
         u.setPasswordHash(encoder.encode(r.password()));
+	u.setPasswordChangedAt(Instant.now());
         u = users.save(u);
         notifications.toUser(u.getId(), "WELCOME", "Welcome to Foodie!",
                 "Your account is ready. Pick a restaurant and place your first order.", null);
@@ -69,6 +71,7 @@ public class AccountService {
         if (!encoder.matches(r.currentPassword(), u.getPasswordHash()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
         u.setPasswordHash(encoder.encode(r.newPassword()));
+	u.setPasswordChangedAt(Instant.now());
     }
 
     @Transactional

@@ -16,6 +16,21 @@ public final class Dtos {
     public record ProfileReq(@NotBlank String name, String phone) {}
     public record PasswordReq(@NotBlank String currentPassword,
                               @NotBlank @Size(min = 6, message = "Password must be at least 6 characters") String newPassword) {}
+    public record PasswordResetRequestReq(
+        @NotBlank @Email String email
+) {}
+
+public record PasswordResetConfirmReq(
+        @NotBlank @Size(max = 36) String requestId,
+        @NotBlank @Pattern(regexp = "^[0-9]{4,8}$") String otp,
+        @NotBlank @Size(min = 6, message = "Password must be at least 6 characters")
+        String newPassword
+) {}
+
+public record PasswordResetRequestRes(
+        String requestId,
+        String message
+) {}
     public record LocationReq(Double lat, Double lon, @NotBlank String label) {}
     public record AddressReq(
         String label,

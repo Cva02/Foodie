@@ -17,6 +17,34 @@ public final class Repos {
     public interface UserRepo extends JpaRepository<User, Long> {
         Optional<User> findByEmailIgnoreCase(String email);
         boolean existsByEmailIgnoreCase(String email);
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT u FROM User u WHERE LOWER(u.email) = LOWER(:email)")
+        Optional<User> findByEmailForUpdate(@Param("email") String email);
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT u FROM User u WHERE u.id = :id")
+	Optional<User> findByIdForUpdate(@Param("id") Long id);
+    }
+        public interface CustomerPasswordResetRepo
+            extends JpaRepository<CustomerPasswordReset, String> {
+
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT r FROM CustomerPasswordReset r WHERE r.requestId = :id")
+        Optional<CustomerPasswordReset> findByIdForUpdate(@Param("id") String id);
+
+        Optional<CustomerPasswordReset> findTopByUserIdOrderByCreatedAtDesc(Long userId);
+
+        long countByUserIdAndCreatedAtAfter(Long userId, java.time.Instant after);
+
+        List<CustomerPasswordReset> findByUserIdAndUsedFalse(Long userId);
+    }
+
+    public interface CustomerPasswordResetAttemptRepo
+            extends JpaRepository<CustomerPasswordResetAttempt, Long> {
+
+        long countByUserIdAndRequestedAtAfter(
+                Long userId,
+                java.time.Instant after
+        );
     }
     public interface AddressRepo extends JpaRepository<Address, Long> {
         List<Address> findByUserIdOrderByIdDesc(Long userId);

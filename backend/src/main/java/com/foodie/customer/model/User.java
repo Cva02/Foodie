@@ -17,6 +17,7 @@ public class User {
     private String phone;
     @Column(nullable = false)
     private String passwordHash;
+    private Instant passwordChangedAt;
     private Double lat;
     private Double lon;
     private String locationLabel;

@@ -121,6 +121,25 @@ export const riderApi = {
     saveRiderSession(session);
     return session;
   },
+    requestPasswordReset: (email) =>
+    request(
+      "/api/rider/auth/password-reset/request",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      },
+      false
+    ),
+
+  confirmPasswordReset: (requestId, email, otp, newPassword) =>
+    request(
+      "/api/rider/auth/password-reset/confirm",
+      {
+        method: "POST",
+        body: JSON.stringify({ requestId, email, otp, newPassword }),
+      },
+      false
+    ),
   logout: () => clearRiderSession(),
   register: (formData) =>
     request(

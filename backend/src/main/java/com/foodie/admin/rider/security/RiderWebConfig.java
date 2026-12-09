@@ -17,6 +17,10 @@ public class RiderWebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(riderAuthInterceptor)
                 .addPathPatterns("/api/rider/**")
-                .excludePathPatterns("/api/rider/auth/login");
+                .excludePathPatterns(
+                    "/api/rider/auth/login",
+                    "/api/rider/auth/password-reset/request",
+                    "/api/rider/auth/password-reset/confirm"
+);
     }
 }

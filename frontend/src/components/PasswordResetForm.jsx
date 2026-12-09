@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api.js";
 
-/** Admin password recovery: request an MSG91 OTP, then set a new password. */
+/** Admin password recovery: request an email OTP, then set a new password. */
 export default function PasswordResetForm({ onCancel, onComplete }) {
   const [username, setUsername] = useState("");
   const [requestId, setRequestId] = useState("");
@@ -57,8 +57,8 @@ export default function PasswordResetForm({ onCancel, onComplete }) {
       <p className="muted">
         {complete ? "Your password has been changed. You can now sign in with it."
           : requested
-            ? "Enter the one-time code sent to the configured admin recovery mobile and choose a new password."
-            : "We’ll send an OTP to the admin recovery mobile configured on the backend."}
+            ? "Enter the six-digit code sent to the configured admin recovery email address and choose a new password."
+            : "We'll send an OTP to the admin recovery email configured on the backend."}
       </p>
       <label className="field"><span className="field-label">Admin username</span>
         <input required type="text" maxLength="60" autoComplete="username" value={username}
@@ -68,7 +68,7 @@ export default function PasswordResetForm({ onCancel, onComplete }) {
       {requested && !complete && (
         <>
           <label className="field"><span className="field-label">OTP</span>
-            <input required inputMode="numeric" autoComplete="one-time-code" maxLength="8"
+            <input required inputMode="numeric" autoComplete="one-time-code" maxLength="6"
               value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} />
           </label>
           <label className="field"><span className="field-label">New password</span>
@@ -85,7 +85,7 @@ export default function PasswordResetForm({ onCancel, onComplete }) {
       {error && <div className="form-error" role="alert">{error}</div>}
       {!complete && (
         <button className="btn btn-danger btn-block" type="submit" disabled={busy}>
-          {busy ? "Please wait…" : requested ? "Reset password" : "Send OTP"}
+          {busy ? "Please wait..." : requested ? "Reset password" : "Send OTP"}
         </button>
       )}
       {requested && !complete && (
