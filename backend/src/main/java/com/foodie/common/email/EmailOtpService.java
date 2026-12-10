@@ -26,40 +26,47 @@ public class EmailOtpService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private final RestClient restClient;
+    private final RestClient brevoClient;
+    private final RestClient resendClient;
     private final PasswordEncoder passwordEncoder;
-    private final String apiKey;
-    private final String fromEmail;
+
+    private final String brevoApiKey;
+    private final String brevoFrom;
+    private final String resendApiKey;
+    private final String resendFrom;
     private final int expiryMinutes;
 
     public EmailOtpService(
-            RestClient.Builder restClientBuilder,
             PasswordEncoder passwordEncoder,
-            @Value("${foodie.mail.api-key:}") String apiKey,
-            @Value("${foodie.mail.from:Foodie <onboarding@resend.dev>}")
-            String fromEmail,
+            @Value("${foodie.mail.brevo.api-key:}") String brevoApiKey,
+            @Value("${foodie.mail.brevo.from:}") String brevoFrom,
+            @Value("${foodie.mail.api-key:}") String resendApiKey,
+            @Value("${foodie.mail.from:}") String resendFrom,
             @Value("${foodie.password-reset.otp-expiry-minutes:5}")
             int expiryMinutes) {
 
-        this.restClient = restClientBuilder
+        this.brevoClient = RestClient.builder()
+                .baseUrl("https://api.brevo.com/v3")
+                .build();
+
+        this.resendClient = RestClient.builder()
                 .baseUrl("https://api.resend.com")
                 .build();
 
         this.passwordEncoder = passwordEncoder;
-        this.apiKey = apiKey;
-        this.fromEmail = fromEmail;
+        this.brevoApiKey = brevoApiKey;
+        this.brevoFrom = brevoFrom;
+        this.resendApiKey = resendApiKey;
+        this.resendFrom = resendFrom;
         this.expiryMinutes = Math.max(1, expiryMinutes);
     }
 
     public String generateAndSend(String recipient, String portal) {
 
-        if (recipient == null || recipient.isBlank()
-                || apiKey == null || apiKey.isBlank()
-                || fromEmail == null || fromEmail.isBlank()) {
-
+        if (recipient == null || recipient.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "Email service is not configured."
+                    HttpStatus.BAD_REQUEST,
+                    "Recipient email is required."
             );
         }
 
@@ -78,29 +85,69 @@ public class EmailOtpService {
                 + "please ignore this email.\n\n"
                 + "Regards,\nFoodie Team";
 
-        try {
-            restClient.post()
-                    .uri("/emails")
-                    .header(
-                            HttpHeaders.AUTHORIZATION,
-                            "Bearer " + apiKey
-                    )
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of(
-                            "from", fromEmail,
-                            "to", List.of(recipient.trim()),
-                            "subject", "Foodie - Password Reset OTP",
-                            "text", emailText
-                    ))
-                    .retrieve()
-                    .toBodilessEntity();
+        boolean sent = false;
 
-        } catch (RestClientException ex) {
+        // Primary provider: Brevo
+        if (isConfigured(brevoApiKey) && isConfigured(brevoFrom)) {
+            try {
+                brevoClient.post()
+                        .uri("/smtp/email")
+                        .header("api-key", brevoApiKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(Map.of(
+                                "sender", Map.of(
+                                        "name", "Foodie",
+                                        "email", brevoFrom.trim()
+                                ),
+                                "to", List.of(Map.of(
+                                        "email", recipient.trim()
+                                )),
+                                "subject", "Foodie - Password Reset OTP",
+                                "textContent", emailText
+                        ))
+                        .retrieve()
+                        .toBodilessEntity();
 
-            log.error(
-                    "Foodie OTP email delivery failed: {}",
-                    ex.getMessage()
-            );
+                sent = true;
+                log.info("Foodie OTP email sent through Brevo.");
+
+            } catch (RestClientException ex) {
+                log.warn(
+                        "Brevo email delivery failed. Trying Resend fallback."
+                );
+            }
+        }
+
+        // Backup provider: Resend
+        if (!sent && isConfigured(resendApiKey)
+                && isConfigured(resendFrom)) {
+            try {
+                resendClient.post()
+                        .uri("/emails")
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + resendApiKey
+                        )
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(Map.of(
+                                "from", resendFrom,
+                                "to", List.of(recipient.trim()),
+                                "subject", "Foodie - Password Reset OTP",
+                                "text", emailText
+                        ))
+                        .retrieve()
+                        .toBodilessEntity();
+
+                sent = true;
+                log.info("Foodie OTP email sent through Resend fallback.");
+
+            } catch (RestClientException ex) {
+                log.error("Resend fallback email delivery failed.");
+            }
+        }
+
+        if (!sent) {
+            log.error("No configured email provider could deliver the OTP.");
 
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -109,6 +156,10 @@ public class EmailOtpService {
         }
 
         return passwordEncoder.encode(otp);
+    }
+
+    private boolean isConfigured(String value) {
+        return value != null && !value.isBlank();
     }
 
     public boolean verify(String otpHash, String submittedOtp) {
