@@ -61,10 +61,16 @@ public class RiderController {
         return service.updateRider(id, body);
     }
 
-    /** Delete: DELETE /api/riders/{id} */
-    @DeleteMapping("/{id}")
-    public Map<String, String> delete(@PathVariable String id) {
-        service.deleteRider(id);
-        return Map.of("message", "Rider deleted");
-    }
+    /** Deactivate: DELETE /api/riders/{id} */
+@DeleteMapping("/{id}")
+public Map<String, String> delete(@PathVariable String id) {
+    service.deleteRider(id);
+    return Map.of("message", "Rider deactivated");
+}
+
+/** Restore: PATCH /api/riders/{id}/restore */
+@PatchMapping("/{id}/restore")
+public Rider restore(@PathVariable String id) {
+    return service.restoreRider(id);
+}
 }

@@ -69,6 +69,7 @@ public class TokenService {
 
             User user = users.findById(userId).orElse(null);
             if (user == null) return null;
+            if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) return null;
 
             if (user.getPasswordChangedAt() != null) {
                 if (payload.length != 3) return null;

@@ -66,9 +66,19 @@ public final class Repos {
     List<OrderEntity> findAll();
 
     List<OrderEntity> findByUserIdOrderByIdDesc(Long userId);
-    List<OrderEntity> findByRestaurantIdOrderByIdDesc(Long restaurantId);
-    List<OrderEntity> findByStatusIn(Collection<OrderStatus> statuses);
-    boolean existsByUserId(Long userId);
+List<OrderEntity> findByRestaurantIdOrderByIdDesc(Long restaurantId);
+List<OrderEntity> findByStatusIn(Collection<OrderStatus> statuses);
+
+boolean existsByUserId(Long userId);
+
+boolean existsByUserIdAndStatusIn(
+        Long userId, Collection<OrderStatus> statuses);
+
+boolean existsByRestaurantIdAndStatusIn(
+        Long restaurantId, Collection<OrderStatus> statuses);
+
+boolean existsByRiderIdAndStatusIn(
+        String riderId, Collection<OrderStatus> statuses);
 }
     public interface NotificationRepo
         extends JpaRepository<Notification, Long> {

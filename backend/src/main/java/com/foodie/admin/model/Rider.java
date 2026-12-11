@@ -30,6 +30,11 @@ public class Rider {
     private String vehicleNumber;
     private String licenseNumber;
     private String city;
+    @Column(nullable = false)
+    private boolean adminDeactivated = false;
+
+    private String statusBeforeAdminDeactivation;
+    private String portalStatusBeforeAdminDeactivation;
 
     @Column(length = 13)
 private String servicePinCodes;
@@ -84,8 +89,26 @@ private String servicePinCodes;
     public String getVehicleNumber() { return vehicleNumber; }
     public String getLicenseNumber() { return licenseNumber; }
     public String getCity() { return city; }
-public String getServicePinCodes() { return servicePinCodes; }
-public String getStatus() { return status; }
+    public String getServicePinCodes() { return servicePinCodes; }
+    public String getStatus() { return status; }
+    public boolean isAdminDeactivated() { return adminDeactivated; }
+    public void setAdminDeactivated(boolean adminDeactivated) {
+    this.adminDeactivated = adminDeactivated;
+}
+
+public String getStatusBeforeAdminDeactivation() {
+    return statusBeforeAdminDeactivation;
+}
+public void setStatusBeforeAdminDeactivation(String status) {
+    this.statusBeforeAdminDeactivation = status;
+}
+
+public String getPortalStatusBeforeAdminDeactivation() {
+    return portalStatusBeforeAdminDeactivation;
+}
+public void setPortalStatusBeforeAdminDeactivation(String status) {
+    this.portalStatusBeforeAdminDeactivation = status;
+}
 public Double getLatitude() { return latitude; }
 public Double getLongitude() { return longitude; }
 public Instant getLocationUpdatedAt() { return locationUpdatedAt; }

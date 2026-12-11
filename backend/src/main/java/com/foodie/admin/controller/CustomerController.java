@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 import java.util.List;
 
@@ -32,8 +33,20 @@ public class CustomerController {
         return service.customer(id);
     }
 
-    @PatchMapping("/{id}/status")
+        @PatchMapping("/{id}/status")
     public Customer setStatus(@PathVariable String id, @RequestParam("value") String value) {
         return service.setCustomerStatus(id, value);
+    }
+
+    /** Deactivate customer: DELETE /api/customers/{id} */
+    @DeleteMapping("/{id}")
+    public Customer deactivate(@PathVariable String id) {
+        return service.deactivateCustomer(id);
+    }
+
+    /** Restore customer: PATCH /api/customers/{id}/restore */
+    @PatchMapping("/{id}/restore")
+    public Customer restore(@PathVariable String id) {
+        return service.restoreCustomer(id);
     }
 }

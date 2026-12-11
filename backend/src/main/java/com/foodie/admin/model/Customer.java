@@ -11,10 +11,11 @@ public record Customer(
         String joinedOn,
         String status,          // ACTIVE | BLOCKED
         int totalOrders,
-        double totalSpent) {
+        double totalSpent,
+        boolean adminDeactivated) {
 
     public Customer withStatus(String newStatus) {
         return new Customer(id, name, email, phone, avatar, city, address, joinedOn,
-                newStatus, totalOrders, totalSpent);
+                newStatus, totalOrders, totalSpent, adminDeactivated);
     }
 }

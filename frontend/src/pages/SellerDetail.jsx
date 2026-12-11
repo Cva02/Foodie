@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Ban, Calendar, CheckCircle2, FileText, Mail, MapPin, Pencil, Phone, Star, Trash2, XCircle } from "lucide-react";
+import { Ban, Calendar, CheckCircle2, FileText, Mail, MapPin, Pencil, Phone, Star, UserX, UserCheck, XCircle } from "lucide-react";
 import { ErrorBox, Loading } from "../components/State.jsx";
 import BackLink from "../components/BackLink.jsx";
 import Avatar from "../components/Avatar.jsx";
@@ -28,6 +28,8 @@ export default function SellerDetail() {
   if (error) return <ErrorBox message={error} />;
 
   const { profile: s, orders } = data;
+  const adminDeactivated = Boolean(s.adminDeactivated);
+  const protectedSeller = ["S10", "S11"].includes(String(s.id));
 
   const setStatus = async (value, note) => {
     setBusy(true);
@@ -74,7 +76,7 @@ export default function SellerDetail() {
           </div>
 
           <div className="profile-actions">
-            {s.status === "PENDING" && (
+            {!adminDeactivated && s.status === "PENDING" && (
               <>
                 <button className="btn btn-green" disabled={busy} onClick={() => setStatus("ACTIVE").catch(() => {})}>
                   <CheckCircle2 size={16} /> Approve restaurant
@@ -86,24 +88,48 @@ export default function SellerDetail() {
                 </button>
               </>
             )}
-            {s.status === "ACTIVE" && (
+            {!adminDeactivated && s.status === "ACTIVE" && (
               <button className="btn btn-danger" disabled={busy} onClick={() => setReasonTarget({
                 status: "SUSPENDED", title: "Suspend seller", confirmLabel: "Suspend seller",
               })}>
                 <Ban size={16} /> Suspend restaurant
               </button>
             )}
-            {s.status === "SUSPENDED" && (
+            {!adminDeactivated && s.status === "SUSPENDED" && (
               <button className="btn btn-green" disabled={busy} onClick={() => setStatus("ACTIVE").catch(() => {})}>
                 <CheckCircle2 size={16} /> Reinstate restaurant
               </button>
             )}
-            <button className="btn btn-outline" onClick={() => setEditing(true)}>
+            {!adminDeactivated && (<button className="btn btn-outline" onClick={() => setEditing(true)}>
               <Pencil size={16} /> Edit seller
-            </button>
-            <button className="btn btn-outline btn-delete" onClick={() => setRemoving(true)}>
-              <Trash2 size={16} /> Delete seller
-            </button>
+            </button>)}
+                        {adminDeactivated ? (
+              <button
+                className="btn btn-green"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setStatusError("");
+                  try {
+                    await api.patch(`/api/sellers/${id}/restore`);
+                    reload();
+                  } catch (err) {
+                    setStatusError(err.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <UserCheck size={16} /> Restore seller
+              </button>
+            ) : !protectedSeller ? (
+              <button
+                className="btn btn-outline btn-delete"
+                onClick={() => setRemoving(true)}
+              >
+                <UserX size={16} /> Deactivate seller
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -164,10 +190,10 @@ export default function SellerDetail() {
           }}
         />
       )}
-      {removing && (
+       {removing && (
         <ConfirmDialog
-          title="Delete seller"
-          message={`Delete "${s.name}" and its menu from the database? This cannot be undone.`}
+          title="Deactivate seller"
+          message={`Deactivate "${s.name}"? Their account will be disabled, but their records, menu, orders and history will be preserved. You can restore the seller later.`}
           onClose={() => setRemoving(false)}
           onConfirm={async () => {
             await api.delete(`/api/sellers/${id}`);

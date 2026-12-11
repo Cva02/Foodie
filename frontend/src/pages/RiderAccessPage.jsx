@@ -30,7 +30,7 @@ import { useToast } from "../context.jsx";
 import { isValidServicePinCodePair, normalizeOtpInput } from "../utils/riderValidation.js";
 
 const THEME_STORAGE_KEY = "foodie_rider_theme_v3";
-const money = (amount) => `?${Number(amount || 0).toLocaleString("en-IN")}`;
+const money = (amount) => `\u20B9${Number(amount || 0).toLocaleString("en-IN")}`;
 const prettyStatus = (status) => (status || "").replaceAll("_", " ").toLowerCase()
   .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -156,7 +156,7 @@ function OrderCard({ order, available = false, action, busy, onAction, onView, r
               onClick={() => onAction(order.id, "accept")}
               disabled={busy}
             >
-              {busy ? "Updating�" : "Accept delivery"} <Bike size={16} />
+              {busy ? "Updating..." : "Accept delivery"} <Bike size={16} />
             </button>
             <button
               type="button"
@@ -174,7 +174,7 @@ function OrderCard({ order, available = false, action, busy, onAction, onView, r
             onClick={() => onAction(order.id, currentAction)}
             disabled={busy}
           >
-            {busy ? "Updating�" : actionLabels[currentAction]}
+            {busy ? "Updating..." : actionLabels[currentAction]}
             {currentAction === "picked-up" || currentAction === "delivered"
               ? <Check size={16} />
               : <Bike size={16} />}
@@ -292,12 +292,12 @@ function RiderProfileDialog({ profile, busy, error, onClose, onSave }) {
               required
             />
           </label>
-          <p className="rider-profile-readonly">Email and registration documents can�t be changed here.</p>
+          <p className="rider-profile-readonly">Email and registration documents can't be changed here.</p>
           {error && <div className="portal-error rider-profile-form-wide" role="alert">{error}</div>}
           <div className="rider-dialog-actions rider-profile-form-wide">
             <button type="button" className="rider-secondary-button" onClick={onClose} disabled={busy}>Cancel</button>
             <button type="submit" className="portal-primary" disabled={busy}>
-              {busy ? "Saving�" : "Save changes"}
+              {busy ? "Saving..." : "Save changes"}
             </button>
           </div>
         </form>
@@ -352,7 +352,7 @@ function OrderOtpDialog({ otpDialog, value, error, busy, onClose, onChange, onSu
           <div className="rider-dialog-actions">
             <button type="button" className="rider-secondary-button" onClick={onClose} disabled={busy}>Cancel</button>
             <button type="submit" className="portal-primary" disabled={busy || value.length !== 6}>
-              {busy ? "Verifying�" : `Verify ${step}`}
+              {busy ? "Verifying..." : `Verify ${step}`}
             </button>
           </div>
         </form>
@@ -495,12 +495,16 @@ export default function RiderAccessPage() {
       lastSentAt = now;
       riderApi.updateLocation(position.coords.latitude, position.coords.longitude)
         .then(() => { if (active) setLocationNotice(""); })
-        .catch(() => {});
+        .catch((uploadError) => {
+      if (active) {
+    setLocationNotice(`Live GPS upload failed: ${uploadError.message}`);
+  }
+});
     }, (positionError) => {
       if (active) {
         setLocationNotice(positionError.code === 1
-          ? "Location access is off � allow location access to share live GPS tracking."
-          : "GPS signal unavailable � using your registered service PIN codes.");
+          ? "Location access is off - allow location access to share live GPS tracking."
+          : "GPS signal unavailable - using your registered service PIN codes.");
       }
     }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
 
@@ -888,7 +892,7 @@ export default function RiderAccessPage() {
               >
                 <Power size={16} />
                 {busyAction === "availability"
-                  ? "Updating�"
+                  ? "Updating..."
                   : onDelivery
                     ? "On delivery"
                     : online
@@ -919,7 +923,7 @@ export default function RiderAccessPage() {
           </section>
 
           {loading && !profile ? (
-            <p className="rider-loading">Loading your rider dashboard�</p>
+            <p className="rider-loading">Loading your rider dashboard </p>
           ) : (
             <div className="rider-dashboard-panel">
                 {dashboardPage === "current" && (
@@ -940,7 +944,7 @@ export default function RiderAccessPage() {
                           />
                         ))}
                       </div>
-                    ) : <div className="rider-empty">You don�t have an active delivery.</div>}
+                    ) : <div className="rider-empty">You don't have an active delivery.</div>}
                   </section>
                 )}
 
@@ -1043,7 +1047,7 @@ export default function RiderAccessPage() {
                           />
                         </label>
                         <button type="submit" className="portal-primary" disabled={supportBusy}>
-                          <Send size={15} /> {supportBusy ? "Submitting�" : "Submit support request"}
+                          <Send size={15} /> {supportBusy ? "Submitting..." : "Submit support request"}
                         </button>
                       </form>
                       <div className="rider-support-history">
@@ -1056,7 +1060,7 @@ export default function RiderAccessPage() {
                               {new Date(ticket.createdAt).toLocaleString()}
                             </time>
                           </article>
-                        )) : <p className="portal-muted">You haven�t submitted a support request yet.</p>}
+                        )) : <p className="portal-muted">You haven t submitted a support request yet.</p>}
                       </div>
                     </div>
                   </section>
@@ -1101,7 +1105,7 @@ export default function RiderAccessPage() {
     <div className={`auth-page auth-page-login rider-auth ${registering ? "is-registering" : ""}`}>
       <aside className="auth-side portal-rider">
         <FoodieBrand className="auth-brand" subtitle="Delivery Partner" />
-        <span className="auth-side-kicker">FOODIE � RIDER</span>
+        <span className="auth-side-kicker">FOODIE - RIDER</span>
         <h1>Welcome,<br />Rider.</h1>
         <p>Rider delivery console</p>
         <span className="auth-side-note">Go online, accept nearby orders, verify OTP pickups and track your daily earnings.</span>
@@ -1359,7 +1363,7 @@ export default function RiderAccessPage() {
                   </button>
                 ) : (
                   <button type="submit" className="btn btn-danger btn-block rider-registration-next" disabled={busy}>
-                    {busy ? "Submitting�" : "Create account"}
+                    {busy ? "Submitting..." : "Create account"}
                   </button>
                 )}
               </div>
@@ -1409,7 +1413,7 @@ export default function RiderAccessPage() {
                     className="btn btn-danger btn-block"
                     disabled={busy || !form.email.trim()}
                   >
-                    {busy ? "Sending OTP�" : "Send OTP"}
+                    {busy ? "Sending OTP " : "Send OTP"}
                   </button>
 
                   <button
@@ -1500,7 +1504,7 @@ export default function RiderAccessPage() {
                       !resetConfirmPassword
                     }
                   >
-                    {busy ? "Updating password�" : "Reset password"}
+                    {busy ? "Updating password..." : "Reset password"}
                   </button>
 
                   <button
@@ -1571,7 +1575,7 @@ export default function RiderAccessPage() {
                     className="btn btn-danger btn-block"
                     disabled={busy || !form.email || !form.password}
                   >
-                    {busy ? "Signing in�" : "Log in"}
+                    {busy ? "Signing in..." : "Log in"}
                   </button>
 
                   <div className="portal-auth-links">

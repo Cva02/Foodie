@@ -22,5 +22,7 @@ public class Restaurant {
     private double lat;
     private double lon;
     private boolean open = true;
+    @Column(nullable = false)
+    private boolean adminDeactivated = false;
     private String offer;
 }

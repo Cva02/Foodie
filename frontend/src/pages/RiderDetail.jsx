@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  Ban, Bike, Calendar, CheckCircle2, CreditCard, FileCheck2, Mail, MapPin, Pencil, Phone, Star, Trash2, XCircle,
+  Ban, Bike, Calendar, CheckCircle2, CreditCard, FileCheck2, Mail,
+  MapPin, Pencil, Phone, Star, UserX, UserCheck, XCircle,
 } from "lucide-react";
 import { ErrorBox, Loading } from "../components/State.jsx";
 import BackLink from "../components/BackLink.jsx";
@@ -29,6 +30,7 @@ export default function RiderDetail() {
   if (error) return <ErrorBox message={error} />;
 
   const { profile: r, orders } = data;
+  const adminDeactivated = Boolean(r.adminDeactivated);
 
   const setStatus = async (value, note) => {
     setBusy(true);
@@ -54,7 +56,7 @@ export default function RiderDetail() {
         <div className="profile-main">
           <div className="profile-title">
             <h2>{r.name}</h2>
-            <Badge value={r.status} />
+            <Badge value={adminDeactivated ? "ADMIN DEACTIVATED" : r.status} />
           </div>
           <div className="muted">
             Rider ID · {r.id}
@@ -74,37 +76,95 @@ export default function RiderDetail() {
         </div>
 
         <div className="profile-actions">
-          {r.status === "PENDING" && (
-            <>
-              <button className="btn btn-green" disabled={busy} onClick={() => setStatus("OFFLINE").catch(() => {})}>
-                <CheckCircle2 size={16} /> Approve rider
-              </button>
-              <button className="btn btn-danger" disabled={busy} onClick={() => setReasonTarget({
-                status: "REJECTED", title: "Reject rider application", confirmLabel: "Reject rider",
-              })}>
-                <XCircle size={16} /> Reject application
-              </button>
-            </>
-          )}
-          {(r.status === "ONLINE" || r.status === "ON_DELIVERY" || r.status === "OFFLINE") && (
-            <button className="btn btn-danger" disabled={busy} onClick={() => setReasonTarget({
-              status: "SUSPENDED", title: "Suspend rider", confirmLabel: "Suspend rider",
-            })}>
-              <Ban size={16} /> Suspend rider
-            </button>
-          )}
-          {(r.status === "SUSPENDED" || r.status === "REJECTED") && (
-            <button className="btn btn-green" disabled={busy} onClick={() => setStatus("OFFLINE").catch(() => {})}>
-              <CheckCircle2 size={16} /> Unblock &amp; approve
-            </button>
-          )}
-          <button className="btn btn-outline" onClick={() => setEditing(true)}>
-            <Pencil size={16} /> Edit rider
+  {!adminDeactivated && (
+    <>
+      {r.status === "PENDING" && (
+        <>
+          <button
+            className="btn btn-green"
+            disabled={busy}
+            onClick={() => setStatus("OFFLINE").catch(() => {})}
+          >
+            <CheckCircle2 size={16} /> Approve rider
           </button>
-          <button className="btn btn-outline btn-delete" onClick={() => setRemoving(true)}>
-            <Trash2 size={16} /> Delete rider
+          <button
+            className="btn btn-danger"
+            disabled={busy}
+            onClick={() =>
+              setReasonTarget({
+                status: "REJECTED",
+                title: "Reject rider application",
+                confirmLabel: "Reject rider",
+              })
+            }
+          >
+            <XCircle size={16} /> Reject application
           </button>
-        </div>
+        </>
+      )}
+
+      {(r.status === "ONLINE" ||
+        r.status === "ON_DELIVERY" ||
+        r.status === "OFFLINE") && (
+        <button
+          className="btn btn-danger"
+          disabled={busy}
+          onClick={() =>
+            setReasonTarget({
+              status: "SUSPENDED",
+              title: "Suspend rider",
+              confirmLabel: "Suspend rider",
+            })
+          }
+        >
+          <Ban size={16} /> Suspend rider
+        </button>
+      )}
+
+      {(r.status === "SUSPENDED" || r.status === "REJECTED") && (
+        <button
+          className="btn btn-green"
+          disabled={busy}
+          onClick={() => setStatus("OFFLINE").catch(() => {})}
+        >
+          <CheckCircle2 size={16} /> Unblock &amp; approve
+        </button>
+      )}
+    </>
+  )}
+
+  {!adminDeactivated && (<button className="btn btn-outline" onClick={() => setEditing(true)}>
+    <Pencil size={16} /> Edit rider
+  </button>)}
+
+  {adminDeactivated ? (
+    <button
+      className="btn btn-green"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        setStatusError("");
+        try {
+          await api.patch(`/api/riders/${id}/restore`);
+          reload();
+        } catch (err) {
+          setStatusError(err.message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <UserCheck size={16} /> Restore rider
+    </button>
+  ) : (
+    <button
+      className="btn btn-outline btn-delete"
+      onClick={() => setRemoving(true)}
+    >
+      <UserX size={16} /> Deactivate rider
+    </button>
+  )}
+</div>
       </div>
 
       <div className="tiles">
@@ -155,16 +215,17 @@ export default function RiderDetail() {
         />
       )}
       {removing && (
-        <ConfirmDialog
-          title="Delete rider"
-          message={`Delete rider "${r.name}" from the database? This cannot be undone.`}
-          onClose={() => setRemoving(false)}
-          onConfirm={async () => {
-            await api.delete(`/api/riders/${id}`);
-            navigate("/admin/riders", { replace: true });
-          }}
-        />
-      )}
+  <ConfirmDialog
+    title="Deactivate rider"
+    message={`Deactivate "${r.name}"? Their account will be disabled, but their profile, verification documents, delivery history and records will be preserved. You can restore the rider later.`}
+    onClose={() => setRemoving(false)}
+    onConfirm={async () => {
+      await api.delete(`/api/riders/${id}`);
+      setRemoving(false);
+      navigate("/admin/riders", { replace: true });
+    }}
+  />
+)}
     </>
   );
 }

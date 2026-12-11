@@ -45,9 +45,24 @@ public class AdminService {
     private static final Set<String> SELLER_STATUS = Set.of("ACTIVE", "PENDING", "SUSPENDED");
     private static final Set<String> RIDER_STATUS =
             Set.of("ONLINE", "ON_DELIVERY", "OFFLINE", "PENDING", "REJECTED", "SUSPENDED");
+    private static final Set<String> ACTIVE_ORDER_STATUSES = Set.of(
+        "PLACED",
+        "AWAITING_SELLER",
+        "AWAITING_RIDER",
+        "ACCEPTED",
+        "CONFIRMED",
+        "PREPARING",
+        "READY_FOR_PICKUP",
+        "RIDER_ASSIGNED",
+        "PICKED_UP",
+        "DISPATCHED",
+        "ON_THE_WAY",
+        "OUT_FOR_DELIVERY"
+);
 
     /** Demo customers/orders are combined with persistent portal accounts and orders. */
     private final DummyData data;
+private final Map<String, String> demoCustomerPreviousStatuses = new LinkedHashMap<>();
 private final SellerRepository sellerRepo;
 private final RiderRepository riderRepo;
 private final FoodOrderRepository foodOrderRepo;
@@ -75,13 +90,9 @@ private final RestaurantRepo restaurantRepo;
         int ridersOnline = (int) riderRepo.countByStatusIn(List.of("ONLINE", "ON_DELIVERY"));
         int pending = (int) (sellerRepo.countByStatus("PENDING") + riderRepo.countByStatus("PENDING"));
         List<Order> allOrders = allOrders();
-        int live = (int) allOrders.stream().filter(o ->
-                o.status().equals("ON_THE_WAY") || o.status().equals("PREPARING")
-                        || o.status().equals("AWAITING_SELLER")
-                        || o.status().equals("AWAITING_RIDER") || o.status().equals("PLACED")
-                        || o.status().equals("ACCEPTED") || o.status().equals("READY_FOR_PICKUP")
-                        || o.status().equals("RIDER_ASSIGNED") || o.status().equals("PICKED_UP")
-                        || o.status().equals("DISPATCHED")).count();
+        int live = (int) allOrders.stream()
+        .filter(o -> ACTIVE_ORDER_STATUSES.contains(o.status()))
+        .count();
         double revenue = allOrders.stream().filter(o -> o.status().equals("DELIVERED"))
                 .mapToDouble(Order::amount).sum();
 
@@ -89,6 +100,11 @@ private final RestaurantRepo restaurantRepo;
                 ridersOnline, pending, allOrders.size(), live, revenue,
                 allOrders.subList(0, Math.min(6, allOrders.size())));
     }
+	private boolean hasActiveOrder(java.util.function.Predicate<Order> ownerMatch) {
+    return allOrders().stream()
+            .anyMatch(order -> ACTIVE_ORDER_STATUSES.contains(order.status())
+                    && ownerMatch.test(order));
+}
 
     // ---------------------------------------------------------------- customers
     public synchronized List<Customer> customers() {
@@ -108,40 +124,174 @@ private final RestaurantRepo restaurantRepo;
         String rawId = id.startsWith("U-") ? id.substring(2) : id;
         return new Detail<>(c, ordersWhere(o -> Objects.equals(o.customerId(), id) || Objects.equals(o.customerId(), rawId)));
     }
-
     public synchronized Customer setCustomerStatus(String id, String status) {
-        check(CUSTOMER_STATUS, status);
-        if (id.startsWith("U-")) {
-            Long uid = Long.parseLong(id.substring(2));
-            User user = customerUserRepo.findById(uid)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer " + id + " not found"));
-            user.setStatus(status);
-            customerUserRepo.save(user);
-            return customerFromUser(user, allOrders());
+    check(CUSTOMER_STATUS, status);
+
+    if (id.startsWith("U-")) {
+        Long uid = Long.parseLong(id.substring(2));
+        User user = customerUserRepo.findById(uid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Customer " + id + " not found"));
+
+        if (user.isAdminDeactivated()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Restore this customer before changing status");
         }
-        Customer updated = customerById(id).withStatus(status);
-        data.customers.put(id, updated);
-        portalAccountRepo.findByProfileId(id).ifPresent(account -> {
-            account.setStatus(status);
-            portalAccountRepo.save(account);
-        });
-        return updated;
+
+        user.setStatus(status);
+        customerUserRepo.save(user);
+        return customerFromUser(user, allOrders());
     }
 
-    // ---------------------------------------------------------------- sellers (MySQL)
+    Customer current = customerById(id);
+    if (current.adminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Restore this customer before changing status");
+    }
+
+    Customer updated = current.withStatus(status);
+    data.customers.put(id, updated);
+
+    portalAccountRepo.findByProfileId(id).ifPresent(account -> {
+        account.setStatus(status);
+        portalAccountRepo.save(account);
+    });
+
+    return updated;
+}
+
+public synchronized Customer deactivateCustomer(String id) {
+    if (id.startsWith("U-")) {
+        Long uid = Long.parseLong(id.substring(2));
+        User user = customerUserRepo.findById(uid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Customer " + id + " not found"));
+
+        if (user.isAdminDeactivated()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Customer is already deactivated");
+        }
+
+        if (hasActiveOrder(order ->
+                Objects.equals(order.customerId(), id)
+                        || Objects.equals(order.customerId(), String.valueOf(uid)))) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Customer has an active order");
+        }
+
+        user.setStatusBeforeAdminDeactivation(user.getStatus());
+        user.setAdminDeactivated(true);
+        user.setStatus("BLOCKED");
+        customerUserRepo.save(user);
+
+        return customerFromUser(user, allOrders());
+    }
+
+    Customer current = customerById(id);
+    if (current.adminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Customer is already deactivated");
+    }
+
+    if (hasActiveOrder(order -> Objects.equals(order.customerId(), id))) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Customer has an active order");
+    }
+    demoCustomerPreviousStatuses.put(id, current.status());
+
+    Customer updated = new Customer(
+            current.id(), current.name(), current.email(), current.phone(),
+            current.avatar(), current.city(), current.address(), current.joinedOn(),
+            "BLOCKED", current.totalOrders(), current.totalSpent(), true
+    );
+
+    data.customers.put(id, updated);
+
+    portalAccountRepo.findByProfileId(id).ifPresent(account -> {
+    account.setStatusBeforeAdminDeactivation(account.getStatus());
+    account.setAdminDeactivated(true);
+    account.setStatus("BLOCKED");
+    portalAccountRepo.save(account);
+});
+
+    return updated;
+}
+
+
+public synchronized Customer restoreCustomer(String id) {
+    if (id.startsWith("U-")) {
+        Long uid = Long.parseLong(id.substring(2));
+        User user = customerUserRepo.findById(uid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Customer " + id + " not found"));
+
+        if (!user.isAdminDeactivated()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Customer is not admin-deactivated");
+        }
+
+        String previousStatus = user.getStatusBeforeAdminDeactivation();
+        user.setStatus(previousStatus == null || previousStatus.isBlank()
+                ? "ACTIVE" : previousStatus);
+        user.setStatusBeforeAdminDeactivation(null);
+        user.setAdminDeactivated(false);
+        customerUserRepo.save(user);
+
+        return customerFromUser(user, allOrders());
+    }
+
+    Customer current = customerById(id);
+    if (!current.adminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Customer is not admin-deactivated");
+    }
+
+    String restoredStatus = demoCustomerPreviousStatuses.remove(id);
+
+    PortalAccount account = portalAccountRepo.findByProfileId(id).orElse(null);
+
+    if (account != null) {
+        String previousStatus = account.getStatusBeforeAdminDeactivation();
+        restoredStatus = previousStatus == null || previousStatus.isBlank()
+                ? "ACTIVE" : previousStatus;
+
+        account.setStatus(restoredStatus);
+        account.setStatusBeforeAdminDeactivation(null);
+        account.setAdminDeactivated(false);
+        portalAccountRepo.save(account);
+    }
+
+    if (restoredStatus == null || restoredStatus.isBlank()) {
+        restoredStatus = "ACTIVE";
+    }
+
+    Customer restored = new Customer(
+            current.id(), current.name(), current.email(), current.phone(),
+            current.avatar(), current.city(), current.address(), current.joinedOn(),
+            restoredStatus, current.totalOrders(), current.totalSpent(), false
+    );
+
+    data.customers.put(id, restored);
+    return restored;
+}
+           // ---------------------------------------------------------------- sellers (MySQL)
     public synchronized List<Seller> sellers() {
         return sellerRepo.findAll().stream().sorted(BY_ID_NUMBER_SELLER).toList();
     }
-
     public synchronized Detail<Seller> seller(String id) {
-        Seller s = findSeller(id);
-        return new Detail<>(s, ordersWhere(o -> Objects.equals(o.sellerId(), id)));
-    }
+    Seller s = findSeller(id);
+    return new Detail<>(s, ordersWhere(o -> Objects.equals(o.sellerId(), id)));
+}
 
     public synchronized Seller setSellerStatus(String id, String status, String note) {
     check(SELLER_STATUS, status);
 
     Seller seller = findSeller(id);
+
+    if (seller.isAdminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Restore this seller before changing status");
+    }
 
     seller.setStatusNote(
             statusNote(status, seller.getStatus(), note, seller.getStatusNote(), false)
@@ -214,6 +364,10 @@ private final RestaurantRepo restaurantRepo;
 
     public synchronized Seller updateSeller(String id, SellerRequest r) {
     Seller s = findSeller(id);
+    if (s.isAdminDeactivated()) {
+    throw new ResponseStatusException(
+            HttpStatus.CONFLICT, "Restore this seller before updating");
+}
     String status = orDefault(r.status(), s.getStatus());
     check(SELLER_STATUS, status);
 
@@ -243,10 +397,90 @@ private final RestaurantRepo restaurantRepo;
     return sellerRepo.save(s);
 }
 
-    public synchronized void deleteSeller(String id) {
-        sellerRepo.delete(findSeller(id));
+
+public synchronized void deleteSeller(String id) {
+    Seller seller = findSeller(id);
+
+    if ("S10".equalsIgnoreCase(id) || "S11".equalsIgnoreCase(id)) {
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "This seller is protected and cannot be deactivated"
+        );
     }
 
+    if (seller.isAdminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Seller is already deactivated");
+    }
+
+    if (hasActiveOrder(order -> Objects.equals(order.sellerId(), id))) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Seller has an active order");
+    }
+
+    seller.setStatusBeforeAdminDeactivation(seller.getStatus());
+    seller.setAdminDeactivated(true);
+    seller.setStatus("SUSPENDED");
+
+    portalAccountRepo.findByProfileId(id).ifPresent(account -> {
+        seller.setPortalStatusBeforeAdminDeactivation(account.getStatus());
+        account.setStatusBeforeAdminDeactivation(account.getStatus());
+        account.setAdminDeactivated(true);
+        account.setStatus("SUSPENDED");
+        portalAccountRepo.save(account);
+    });
+
+    if (seller.getRestaurantId() != null) {
+        restaurantRepo.findById(seller.getRestaurantId()).ifPresent(restaurant -> {
+            restaurant.setAdminDeactivated(true);
+            restaurantRepo.save(restaurant);
+        });
+    }
+
+    sellerRepo.save(seller);
+}
+
+    public synchronized Seller restoreSeller(String id) {
+    Seller seller = findSeller(id);
+
+    if (!seller.isAdminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Seller is not admin-deactivated");
+    }
+
+    String restoredStatus = seller.getStatusBeforeAdminDeactivation();
+    if (restoredStatus == null || restoredStatus.isBlank()) {
+        restoredStatus = "ACTIVE";
+    }
+
+    String portalStatus = seller.getPortalStatusBeforeAdminDeactivation();
+    if (portalStatus == null || portalStatus.isBlank()) {
+        portalStatus = restoredStatus;
+    }
+
+    seller.setStatus(restoredStatus);
+    seller.setStatusBeforeAdminDeactivation(null);
+    seller.setPortalStatusBeforeAdminDeactivation(null);
+    seller.setAdminDeactivated(false);
+
+    final String statusToRestore = portalStatus;
+
+    portalAccountRepo.findByProfileId(id).ifPresent(account -> {
+    account.setStatus(statusToRestore);
+    account.setStatusBeforeAdminDeactivation(null);
+    account.setAdminDeactivated(false);
+    portalAccountRepo.save(account);
+});
+
+    if (seller.getRestaurantId() != null) {
+        restaurantRepo.findById(seller.getRestaurantId()).ifPresent(restaurant -> {
+            restaurant.setAdminDeactivated(false);
+            restaurantRepo.save(restaurant);
+        });
+    }
+
+    return sellerRepo.save(seller);
+}
     private void applySeller(Seller s, SellerRequest r) {
         s.setName(r.name().trim());
         s.setOwnerName(r.ownerName().trim());
@@ -276,12 +510,19 @@ private final RestaurantRepo restaurantRepo;
     }
 
     public synchronized Rider setRiderStatus(String id, String status, String note) {
-        check(RIDER_STATUS, status);
-        Rider r = findRider(id);
-        r.setStatusNote(statusNote(status, r.getStatus(), note, r.getStatusNote(), true));
-        r.setStatus(status);
-        return riderRepo.save(r);
+    check(RIDER_STATUS, status);
+
+    Rider r = findRider(id);
+
+    if (r.isAdminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Restore this rider before changing status");
     }
+
+    r.setStatusNote(statusNote(status, r.getStatus(), note, r.getStatusNote(), true));
+    r.setStatus(status);
+    return riderRepo.save(r);
+}
 
     public synchronized Rider createRider(RiderRequest r) {
         String status = orDefault(r.status(), "OFFLINE");
@@ -301,19 +542,86 @@ private final RestaurantRepo restaurantRepo;
     }
 
     public synchronized Rider updateRider(String id, RiderRequest r) {
-        Rider rider = findRider(id);
-        String status = orDefault(r.status(), rider.getStatus());
-        check(RIDER_STATUS, status);
-        rider.setStatusNote(statusNote(status, rider.getStatus(), r.statusNote(), rider.getStatusNote(), true));
-        rider.setStatus(status);
-        applyRider(rider, r);
-        return riderRepo.save(rider);
+    Rider rider = findRider(id);
+
+    if (rider.isAdminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Restore this rider before updating");
     }
 
-    public synchronized void deleteRider(String id) {
-        riderRepo.delete(findRider(id));
+    String status = orDefault(r.status(), rider.getStatus());
+    check(RIDER_STATUS, status);
+
+    rider.setStatusNote(
+            statusNote(status, rider.getStatus(), r.statusNote(), rider.getStatusNote(), true)
+    );
+    rider.setStatus(status);
+    applyRider(rider, r);
+
+    return riderRepo.save(rider);
+}
+   public synchronized void deleteRider(String id) {
+    Rider rider = findRider(id);
+
+    if (rider.isAdminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Rider is already deactivated");
     }
 
+    if (hasActiveOrder(order -> Objects.equals(order.riderId(), id))) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Rider has an active order");
+    }
+
+    rider.setStatusBeforeAdminDeactivation(rider.getStatus());
+    rider.setAdminDeactivated(true);
+    rider.setStatus("SUSPENDED");
+
+    portalAccountRepo.findByProfileId(id).ifPresent(account -> {
+        rider.setPortalStatusBeforeAdminDeactivation(account.getStatus());
+        account.setStatusBeforeAdminDeactivation(account.getStatus());
+	account.setAdminDeactivated(true);
+        account.setStatus("SUSPENDED");
+        portalAccountRepo.save(account);
+    });
+
+    riderRepo.save(rider);
+}
+
+   public synchronized Rider restoreRider(String id) {
+    Rider rider = findRider(id);
+
+    if (!rider.isAdminDeactivated()) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Rider is not admin-deactivated");
+    }
+
+    String restoredStatus = rider.getStatusBeforeAdminDeactivation();
+    if (restoredStatus == null || restoredStatus.isBlank()) {
+        restoredStatus = "OFFLINE";
+    }
+
+    String portalStatus = rider.getPortalStatusBeforeAdminDeactivation();
+    if (portalStatus == null || portalStatus.isBlank()) {
+        portalStatus = restoredStatus;
+    }
+
+    rider.setStatus(restoredStatus);
+    rider.setStatusBeforeAdminDeactivation(null);
+    rider.setPortalStatusBeforeAdminDeactivation(null);
+    rider.setAdminDeactivated(false);
+
+    final String statusToRestore = portalStatus;
+
+    portalAccountRepo.findByProfileId(id).ifPresent(account -> {
+        account.setStatus(statusToRestore);
+        account.setStatusBeforeAdminDeactivation(null);
+	account.setAdminDeactivated(false);
+        portalAccountRepo.save(account);
+    });
+
+    return riderRepo.save(rider);
+}
     private void applyRider(Rider rider, RiderRequest r) {
         rider.setName(r.name().trim());
         rider.setAvatar(blankToNull(r.avatar()));
@@ -339,7 +647,7 @@ private final RestaurantRepo restaurantRepo;
         return allOrders().stream().filter(p).toList();
     }
 
-    
+
 private List<Order> allOrders() {
     Map<String, Order> combined = new LinkedHashMap<>();
     Map<String, Instant> orderTimes = new LinkedHashMap<>();
@@ -460,18 +768,19 @@ order.getId()
                 ? "Visakhapatnam"
                 : user.getLocationLabel();
         return new Customer(
-                displayId,
-                user.getName(),
-                user.getEmail(),
-                user.getPhone() == null ? "" : user.getPhone(),
-                null,
-                area,
-                area,
-                joined,
-                user.getStatus(),
-                customerOrders.size(),
-                spent
-        );
+        displayId,
+        user.getName(),
+        user.getEmail(),
+        user.getPhone() == null ? "" : user.getPhone(),
+        null,
+        area,
+        area,
+        joined,
+        user.getStatus(),
+        customerOrders.size(),
+        spent,
+        user.isAdminDeactivated()
+);
     }
 
     private Customer customerFromAccount(PortalAccount account, List<Order> allOrders) {
@@ -480,8 +789,8 @@ order.getId()
         double spent = customerOrders.stream().filter(order -> "DELIVERED".equals(order.status()))
                 .mapToDouble(Order::amount).sum();
         return new Customer(account.getProfileId(), account.getDisplayName(), account.getEmail(),
-                account.getPhone(), null, "Visakhapatnam", "", today(), account.getStatus(),
-                customerOrders.size(), spent);
+        account.getPhone(), null, "Visakhapatnam", "", today(), account.getStatus(),
+        customerOrders.size(), spent, account.isAdminDeactivated());
     }
 
     private static <T> T find(T value, String what, String id) {

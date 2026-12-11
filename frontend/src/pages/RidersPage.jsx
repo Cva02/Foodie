@@ -1,7 +1,7 @@
 
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bike, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Bike, Pencil, Plus, Star, UserX, UserCheck } from "lucide-react";
 import { ErrorBox, Loading } from "../components/State.jsx";
 import Toolbar from "../components/Toolbar.jsx";
 import Avatar from "../components/Avatar.jsx";
@@ -17,21 +17,27 @@ export default function RidersPage() {
   const [filter, setFilter] = useState("ALL");
   const [form, setForm] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState("");
   const navigate = useNavigate();
 
   const working = (r) =>
     r.status === "ONLINE" || r.status === "ON_DELIVERY";
 
-  const rows = useMemo(() => {
+    const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
 
     return (data || []).filter((r) => {
+      const adminDeactivated = Boolean(r.adminDeactivated);
+
       const matchesFilter =
         filter === "ALL" ||
-        (filter === "WORKING" && working(r)) ||
-        (filter === "OFFLINE" && r.status === "OFFLINE") ||
-        (filter === "PENDING" && r.status === "PENDING") ||
-        (filter === "SUSPENDED" &&
+        (filter === "ADMIN_DEACTIVATED" && adminDeactivated) ||
+        (!adminDeactivated && filter === "WORKING" && working(r)) ||
+        (!adminDeactivated && filter === "OFFLINE" && r.status === "OFFLINE") ||
+        (!adminDeactivated && filter === "PENDING" && r.status === "PENDING") ||
+        (!adminDeactivated &&
+          filter === "SUSPENDED" &&
           (r.status === "SUSPENDED" || r.status === "REJECTED"));
 
       return (
@@ -68,30 +74,44 @@ export default function RidersPage() {
           filters={[
             { value: "ALL", label: "All", count: data.length },
             {
-              value: "WORKING",
-              label: "Working",
-              count: data.filter(working).length,
-            },
-            {
-              value: "OFFLINE",
-              label: "Offline",
-              count: data.filter((r) => r.status === "OFFLINE").length,
-            },
-            {
-              value: "PENDING",
-              label: "Applications",
-              count: data.filter((r) => r.status === "PENDING").length,
-            },
-            {
-              value: "SUSPENDED",
-              label: "Suspended",
-              count: data.filter(
-                (r) => r.status === "SUSPENDED" || r.status === "REJECTED"
-              ).length,
-            },
+  value: "WORKING",
+  label: "Working",
+  count: data.filter(
+    (r) => !r.adminDeactivated && working(r)
+  ).length,
+},
+{
+  value: "OFFLINE",
+  label: "Offline",
+  count: data.filter(
+    (r) => !r.adminDeactivated && r.status === "OFFLINE"
+  ).length,
+},
+{
+  value: "PENDING",
+  label: "Applications",
+  count: data.filter(
+    (r) => !r.adminDeactivated && r.status === "PENDING"
+  ).length,
+},
+{
+  value: "SUSPENDED",
+  label: "Suspended",
+  count: data.filter(
+    (r) =>
+      !r.adminDeactivated &&
+      (r.status === "SUSPENDED" || r.status === "REJECTED")
+  ).length,
+},
+{
+  value: "ADMIN_DEACTIVATED",
+  label: "Admin deactivated",
+  count: data.filter((r) => r.adminDeactivated).length,
+},
           ]}
         />
       </div>
+      {actionError && <ErrorBox message={actionError} />}
 
       {rows.length === 0 ? (
         <div className="empty">No riders match this filter.</div>
@@ -138,18 +158,41 @@ export default function RidersPage() {
                 className="entity-actions"
                 onClick={(e) => e.stopPropagation()}
               >
-                <button
+                {!r.adminDeactivated && (<button
                   className="btn btn-outline btn-sm"
                   onClick={() => setForm(r)}
                 >
                   <Pencil size={14} /> Edit
-                </button>
-                <button
-                  className="btn btn-outline btn-sm btn-delete"
-                  onClick={() => setRemoving(r)}
-                >
-                  <Trash2 size={14} /> Delete
-                </button>
+                </button>)}
+
+
+                {r.adminDeactivated ? (
+                  <button
+                    className="btn btn-green btn-sm"
+                    disabled={busyId === r.id}
+                    onClick={async () => {
+                      setBusyId(r.id);
+                      setActionError("");
+                      try {
+                        await api.patch(`/api/riders/${r.id}/restore`);
+                        reload();
+                      } catch (err) {
+                        setActionError(err.message);
+                      } finally {
+                        setBusyId(null);
+                      }
+                    }}
+                  >
+                    <UserCheck size={14} /> Restore
+                  </button>
+                ) : (
+                  <button
+                    className="btn btn-outline btn-sm btn-delete"
+                    onClick={() => setRemoving(r)}
+                  >
+                    <UserX size={14} /> Deactivate
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -167,10 +210,10 @@ export default function RidersPage() {
         />
       )}
 
-      {removing && (
+            {removing && (
         <ConfirmDialog
-          title="Delete rider"
-          message={`Delete rider "${removing.name}" from the database? This cannot be undone.`}
+          title="Deactivate rider"
+          message={`Deactivate "${removing.name}"? Their account will be disabled, but their profile, delivery history and records will be preserved. You can restore the rider later.`}
           onClose={() => setRemoving(null)}
           onConfirm={async () => {
             await api.delete(`/api/riders/${removing.id}`);

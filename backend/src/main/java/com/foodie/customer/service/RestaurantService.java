@@ -27,6 +27,7 @@ public class RestaurantService {
         Set<Long> dishMatches = query.isEmpty() ? Set.of()
                 : menu.findByNameContainingIgnoreCase(query).stream().map(MenuItem::getRestaurantId).collect(Collectors.toSet());
         return restaurants.findAll().stream()
+		.filter(r -> !r.isAdminDeactivated())
                 .filter(r -> !veg || r.isPureVeg())
                 .filter(r -> cuisine == null || cuisine.isBlank() || r.getCuisines().toLowerCase().contains(cuisine.toLowerCase()))
                 .filter(r -> query.isEmpty() || r.getName().toLowerCase().contains(query)
@@ -40,6 +41,9 @@ public class RestaurantService {
     public RestaurantDetail detail(Long id, Double lat, Double lon) {
         Restaurant r = restaurants.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found"));
+	if (r.isAdminDeactivated()) {
+    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found");
+}
         List<MenuItemDto> items = menu.findByRestaurantId(id).stream().map(this::dto).toList();
         return new RestaurantDetail(dto(r, lat, lon), items);
     }

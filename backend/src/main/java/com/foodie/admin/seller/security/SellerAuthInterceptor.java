@@ -82,8 +82,10 @@ public class SellerAuthInterceptor implements HandlerInterceptor {
                 .orElse(null);
 
         if (account == null
-                || !"SELLER".equalsIgnoreCase(account.getRole())
-                || !"ACTIVE".equalsIgnoreCase(account.getStatus())) {
+        || account.isAdminDeactivated()
+        || !"SELLER".equalsIgnoreCase(account.getRole())
+        || !"ACTIVE".equalsIgnoreCase(account.getStatus())
+        || seller.isAdminDeactivated()) {
 
             return reject(
                     response,

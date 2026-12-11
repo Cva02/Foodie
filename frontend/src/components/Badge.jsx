@@ -21,6 +21,7 @@ const TONES = {
   SUSPENDED: "red",
   REJECTED: "red",
   CANCELLED: "red",
+  "ADMIN DEACTIVATED": "deactivated",
 };
 
 export default function Badge({ value, label }) {

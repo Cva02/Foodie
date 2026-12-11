@@ -158,6 +158,11 @@ button { font-family: inherit; cursor: pointer; }
 .badge-red { background: var(--red-soft); color: #b91c1c; }
 .badge-blue { background: #dbeafe; color: #1d4ed8; }
 .badge-gray { background: #eceff3; color: #4b5563; }
+.badge-deactivated {
+  background: #e5e7eb;
+  color: #374151;
+  border: 1px solid #cbd5e1;
+}
 
 /* ---------- Overview ---------- */
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
@@ -323,8 +328,17 @@ button { font-family: inherit; cursor: pointer; }
 
 .logout-btn { margin-left: 8px; }
 .page-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.entity-actions { display: flex; gap: 8px; margin-top: 12px; }
-.entity-actions .btn { flex: 1; }
+.entity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.entity-actions .btn {
+  flex: 1 1 100px;
+  min-width: 0;
+}
 .rider-card .entity-actions { margin-top: 0; }
 
 /* ---------- Form fields ---------- */

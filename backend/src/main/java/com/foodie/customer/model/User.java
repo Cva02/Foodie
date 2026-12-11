@@ -22,6 +22,12 @@ public class User {
     private Double lon;
     private String locationLabel;
     private String status = "ACTIVE";
+
+    @Column(nullable = false)
+    private boolean adminDeactivated = false;
+
+    private String statusBeforeAdminDeactivation;
+
     private Instant createdAt = Instant.now();
 
     public String getStatus() {

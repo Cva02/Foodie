@@ -28,6 +28,9 @@ public class PortalAccount {
     private String profileId;
     private String phone;
     private String status = "ACTIVE";
+    private String statusBeforeAdminDeactivation;
+    @Column(nullable = false)
+    private boolean adminDeactivated = false;
 
     protected PortalAccount() {
     }
@@ -50,6 +53,21 @@ public class PortalAccount {
     public String getDisplayName() { return displayName; }
     public String getProfileId() { return profileId; }
     public String getPhone() { return phone; }
-    public String getStatus() { return status; }
+        public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getStatusBeforeAdminDeactivation() {
+        return statusBeforeAdminDeactivation;
+    }
+
+    public void setStatusBeforeAdminDeactivation(String status) {
+        this.statusBeforeAdminDeactivation = status;
+    }
+    public boolean isAdminDeactivated() {
+    return adminDeactivated;
+}
+
+public void setAdminDeactivated(boolean adminDeactivated) {
+    this.adminDeactivated = adminDeactivated;
+}
 }

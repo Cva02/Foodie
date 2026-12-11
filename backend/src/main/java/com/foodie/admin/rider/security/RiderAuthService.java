@@ -63,7 +63,8 @@ public class RiderAuthService {
             );
         }
 
-        if (!"ACTIVE".equalsIgnoreCase(account.getStatus())) {
+        if (account.isAdminDeactivated()
+        || !"ACTIVE".equalsIgnoreCase(account.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Your Rider account is not active"

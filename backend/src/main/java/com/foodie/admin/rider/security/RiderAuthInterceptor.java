@@ -70,8 +70,10 @@ public class RiderAuthInterceptor implements HandlerInterceptor {
                 .orElse(null);
 
         if (account == null
-                || !"RIDER".equalsIgnoreCase(account.getRole())
-                || !"ACTIVE".equalsIgnoreCase(account.getStatus())) {
+        || account.isAdminDeactivated()
+        || !"RIDER".equalsIgnoreCase(account.getRole())
+        || !"ACTIVE".equalsIgnoreCase(account.getStatus())
+        || rider.isAdminDeactivated()) {
             return reject(response, HttpStatus.FORBIDDEN,
                     "Your Rider account is not active", null);
         }

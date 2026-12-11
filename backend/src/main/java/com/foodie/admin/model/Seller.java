@@ -43,6 +43,11 @@ private Long restaurantId;
     private String joinedOn;
     private int totalOrders;
     private double revenue;
+    @Column(nullable = false)
+    private boolean adminDeactivated = false;
+
+    private String statusBeforeAdminDeactivation;
+    private String portalStatusBeforeAdminDeactivation;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "seller_menu_items", joinColumns = @JoinColumn(name = "seller_id"))
@@ -90,6 +95,24 @@ public void setRestaurantId(Long restaurantId) { this.restaurantId = restaurantI
     public String getFssaiNumber() { return fssaiNumber; }
     public double getRating() { return rating; }
     public String getStatus() { return status; }
+    public boolean isAdminDeactivated() { return adminDeactivated; }
+public void setAdminDeactivated(boolean adminDeactivated) {
+    this.adminDeactivated = adminDeactivated;
+}
+
+public String getStatusBeforeAdminDeactivation() {
+    return statusBeforeAdminDeactivation;
+}
+public void setStatusBeforeAdminDeactivation(String status) {
+    this.statusBeforeAdminDeactivation = status;
+}
+
+public String getPortalStatusBeforeAdminDeactivation() {
+    return portalStatusBeforeAdminDeactivation;
+}
+public void setPortalStatusBeforeAdminDeactivation(String status) {
+    this.portalStatusBeforeAdminDeactivation = status;
+}
     public String getStatusNote() { return statusNote; }
     public boolean isOpen() { return open; }
     public String getJoinedOn() { return joinedOn; }

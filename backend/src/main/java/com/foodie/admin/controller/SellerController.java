@@ -61,10 +61,16 @@ public class SellerController {
         return service.updateSeller(id, body);
     }
 
-    /** Delete: DELETE /api/sellers/{id} */
-    @DeleteMapping("/{id}")
-    public Map<String, String> delete(@PathVariable String id) {
-        service.deleteSeller(id);
-        return Map.of("message", "Seller deleted");
-    }
+    /** Deactivate: DELETE /api/sellers/{id} */
+@DeleteMapping("/{id}")
+public Map<String, String> delete(@PathVariable String id) {
+    service.deleteSeller(id);
+    return Map.of("message", "Seller deactivated");
+}
+
+/** Restore: PATCH /api/sellers/{id}/restore */
+@PatchMapping("/{id}/restore")
+public Seller restore(@PathVariable String id) {
+    return service.restoreSeller(id);
+}
 }

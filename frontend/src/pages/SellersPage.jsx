@@ -1,7 +1,7 @@
 
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Pencil, Plus, Star, UserX, UserCheck } from "lucide-react";
 import { ErrorBox, Loading } from "../components/State.jsx";
 import Toolbar from "../components/Toolbar.jsx";
 import Avatar from "../components/Avatar.jsx";
@@ -18,25 +18,46 @@ export default function SellersPage() {
   const [filter, setFilter] = useState("ALL");
   const [form, setForm] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState("");
   const navigate = useNavigate();
 
-  const rows = useMemo(() => {
+    const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    return (data || []).filter(
-      (s) =>
-        (filter === "ALL" || s.status === filter) &&
-        (!q ||
-          [s.name, s.ownerName, s.cuisine, s.address].some((v) =>
-            (v || "").toLowerCase().includes(q)
-          ))
-    );
+    return (data || []).filter((s) => {
+      const adminDeactivated = Boolean(s.adminDeactivated);
+
+      const matchesFilter =
+        filter === "ALL" ||
+        (filter === "ADMIN_DEACTIVATED" && adminDeactivated) ||
+        (filter === "ACTIVE" && !adminDeactivated && s.status === "ACTIVE") ||
+        (filter === "PENDING" && !adminDeactivated && s.status === "PENDING") ||
+        (filter === "SUSPENDED" && !adminDeactivated && s.status === "SUSPENDED");
+
+
+      const matchesQuery =
+        !q ||
+        [s.name, s.ownerName, s.cuisine, s.address].some((v) =>
+          (v || "").toLowerCase().includes(q)
+        );
+
+      return matchesFilter && matchesQuery;
+    });
   }, [data, query, filter]);
 
   if (loading) return <Loading />;
   if (error) return <ErrorBox message={error} />;
 
-  const count = (st) => data.filter((s) => s.status === st).length;
+    const count = (st) => {
+    if (st === "ADMIN_DEACTIVATED") {
+      return data.filter((s) => s.adminDeactivated).length;
+    }
+
+    return data.filter(
+      (s) => !s.adminDeactivated && s.status === st
+    ).length;
+  };
 
   return (
     <>
@@ -61,9 +82,11 @@ export default function SellersPage() {
             { value: "ACTIVE", label: "Active", count: count("ACTIVE") },
             { value: "PENDING", label: "Pending", count: count("PENDING") },
             { value: "SUSPENDED", label: "Suspended", count: count("SUSPENDED") },
+	    { value: "ADMIN_DEACTIVATED", label: "Admin deactivated", count: count("ADMIN_DEACTIVATED") },
           ]}
         />
       </div>
+      {actionError && <ErrorBox message={actionError} />}
 
       {rows.length === 0 ? (
         <div className="empty">No sellers match this filter.</div>
@@ -106,18 +129,43 @@ export default function SellersPage() {
                   className="entity-actions"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button
+                                    {!s.adminDeactivated && (<button
                     className="btn btn-outline btn-sm"
                     onClick={() => setForm(s)}
                   >
                     <Pencil size={14} /> Edit
-                  </button>
-                  <button
-                    className="btn btn-outline btn-sm btn-delete"
-                    onClick={() => setRemoving(s)}
-                  >
-                    <Trash2 size={14} /> Delete
-                  </button>
+                  </button>)}
+
+                  {s.adminDeactivated ? (
+                    <button
+                      className="btn btn-green btn-sm"
+                      disabled={busyId === s.id}
+                      onClick={async () => {
+                        setBusyId(s.id);
+                        setActionError("");
+                        try {
+                          await api.patch(`/api/sellers/${s.id}/restore`);
+                          reload();
+                        } catch (err) {
+                          setActionError(err.message);
+                        } finally {
+                          setBusyId(null);
+                        }
+                      }}
+                    >
+                      <UserCheck size={14} /> Restore
+                    </button>
+                  ) : !["S10", "S11"].includes(String(s.id)) ? (
+                    <button
+                      className="btn btn-outline btn-sm btn-delete"
+                      onClick={() => setRemoving(s)}
+                    >
+                      <UserX size={14} /> Deactivate
+                    </button>
+                  ) : null}
+
+
+
                 </div>
               </div>
             </div>
@@ -138,8 +186,8 @@ export default function SellersPage() {
 
       {removing && (
         <ConfirmDialog
-          title="Delete seller"
-          message={`Delete "${removing.name}" and its menu from the database? This cannot be undone.`}
+          title="Deactivate seller"
+          message={`Deactivate "${removing.name}"? Their account will be disabled, but their records, menu, orders and history will be preserved. You can restore the seller later.`}
           onClose={() => setRemoving(null)}
           onConfirm={async () => {
             await api.delete(`/api/sellers/${removing.id}`);

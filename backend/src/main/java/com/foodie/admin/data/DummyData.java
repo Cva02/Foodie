@@ -156,8 +156,8 @@ c[ci][5] + ", " + c[ci][4], placedAt, null, null));
             }
             int lifetime = Integer.parseInt(c[i][8]);
             customers.put(id, new Customer(id, c[i][0], c[i][1], c[i][2], c[i][3],
-                    "Visakhapatnam", c[i][5] + ", " + c[i][4], c[i][6], c[i][7],
-                    mine + lifetime, spent + lifetime * 340.0));
+        "Visakhapatnam", c[i][5] + ", " + c[i][4], c[i][6], c[i][7],
+        mine + lifetime, spent + lifetime * 340.0, false));
         }
 
         // ------------------------------------------------------------------ sellers
