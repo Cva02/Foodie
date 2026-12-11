@@ -7,6 +7,7 @@ import Modal from '../components/Modal.jsx';
 import StatusTracker from '../components/StatusTracker.jsx';
 import { VegMark } from '../icons.jsx';
 import { STATUS_LABEL, dateTime, rupee } from '../util.js';
+import DeliveryTrackingMap from '../components/DeliveryTrackingMap.jsx';
 
 const REASONS = ['Ordered by mistake', 'Changed my mind', 'Want to change items or address', 'Taking too long', 'Other'];
 const FILTERS = [['ALL', 'All'], ['ONGOING', 'Ongoing'], ['DELIVERED', 'Delivered'], ['CANCELLED', 'Cancelled']];
@@ -167,6 +168,12 @@ export default function Orders() {
 
             {o.status !== 'CANCELLED' && <StatusTracker status={o.status} />}
             {o.status === 'CANCELLED' && <p className="cancel-note">❌ {o.cancelReason || 'Cancelled'}</p>}
+      {o.status === 'OUT_FOR_DELIVERY' && o.tracking?.available && (
+          <DeliveryTrackingMap
+             tracking={o.tracking}
+               restaurantName={o.restaurantName}
+          />
+      )}
 
             {o.rider && o.status !== 'CANCELLED' && (
               <p className="rider">

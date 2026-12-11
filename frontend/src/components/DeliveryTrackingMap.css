@@ -1,0 +1,223 @@
+
+.delivery-tracking {
+  position: relative;
+  margin: 22px 0;
+  padding: 18px;
+  overflow: hidden;
+  border: 1px solid #e9e9eb;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #ffffff 0%, #fafafa 100%);
+  box-shadow: 0 8px 28px rgba(23, 26, 27, 0.06);
+}
+
+.delivery-tracking-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.delivery-tracking-heading h4 {
+  margin: 0 0 5px;
+  color: #171a1b;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.45px;
+}
+
+.delivery-tracking-heading p {
+  margin: 0;
+  color: #85888b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tracking-live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border: 1px solid rgba(226, 55, 68, 0.13);
+  border-radius: 30px;
+  background: #fff0f1;
+  color: #d82f3d;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+}
+
+.tracking-live-indicator span {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e23744;
+  box-shadow: 0 0 0 4px rgba(226, 55, 68, 0.12);
+  animation: tracking-pulse 1.7s ease-in-out infinite;
+}
+
+.delivery-tracking-map {
+  position: relative;
+  width: 100%;
+  height: 340px;
+  z-index: 0;
+  overflow: hidden;
+  border: 1px solid #e8e8e8;
+  border-radius: 15px;
+  background: #f1f3f4;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.delivery-tracking-map .leaflet-control-zoom {
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.13) !important;
+}
+
+.delivery-tracking-map .leaflet-control-zoom a {
+  width: 32px !important;
+  height: 32px !important;
+  color: #25292a !important;
+  line-height: 32px !important;
+}
+
+.delivery-tracking-map .leaflet-control-attribution {
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.foodie-tracking-marker {
+  background: transparent;
+  border: 0;
+}
+
+.foodie-tracking-marker span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 3px solid #fff;
+  border-radius: 14px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25);
+  transform: rotate(-4deg);
+}
+
+.foodie-marker-restaurant {
+  background: #e23744;
+}
+
+.foodie-marker-rider {
+  background: #2563eb;
+}
+
+.foodie-marker-customer {
+  background: #16834a;
+}
+
+.delivery-tracking-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.delivery-tracking-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #555b5e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.legend-restaurant {
+  background: #e23744;
+}
+
+.legend-rider {
+  background: #2563eb;
+}
+
+.legend-customer {
+  background: #16834a;
+}
+
+.tracking-refresh-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 2px 0;
+  color: #929598;
+  font-size: 11px;
+}
+
+.tracking-refresh-note::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #20a45b;
+}
+
+@keyframes tracking-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+}
+
+@media (max-width: 600px) {
+  .delivery-tracking {
+    margin: 16px 0;
+    padding: 13px;
+    border-radius: 16px;
+  }
+
+  .delivery-tracking-heading h4 {
+    font-size: 15px;
+  }
+
+  .delivery-tracking-map {
+    height: 270px;
+    border-radius: 12px;
+  }
+
+  .delivery-tracking-legend {
+    gap: 11px;
+    padding: 10px;
+  }
+
+  .delivery-tracking-legend span {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracking-live-indicator span {
+    animation: none;
+  }
+}

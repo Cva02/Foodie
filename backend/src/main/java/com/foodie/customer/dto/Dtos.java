@@ -77,6 +77,16 @@ public record AddressDto(
     public record RiderRatingReq(@NotNull @Min(1) @Max(5) Integer rating) {}
     public record OrderItemDto(Long menuItemId, String name, String portion, int price, int qty, boolean veg) {}
     public record RiderDto(String name, String phone, String vehicle) {}
+    public record TrackingDto(
+        boolean available,
+        Double restaurantLatitude,
+        Double restaurantLongitude,
+        Double customerLatitude,
+        Double customerLongitude,
+        Double riderLatitude,
+        Double riderLongitude,
+        Instant riderLocationUpdatedAt
+) {}
     public record OrderDto(
         Long id,
 	String orderNumber,
@@ -98,7 +108,8 @@ public record AddressDto(
         RiderDto rider,
         boolean cancellable,
         String cancelReason,
-        Integer riderRating
+        Integer riderRating,
+	TrackingDto tracking
 ) {}
     public record NotificationDto(Long id, String type, String title, String message, boolean read, Long orderId,
                                   Instant createdAt) {}

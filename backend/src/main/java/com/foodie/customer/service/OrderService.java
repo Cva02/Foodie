@@ -2,6 +2,7 @@ package com.foodie.customer.service;
 
 import com.foodie.admin.repository.RiderRepository;
 import com.foodie.customer.dto.Dtos.*;
+import com.foodie.admin.model.Rider;
 import com.foodie.customer.model.*;
 import com.foodie.customer.repo.Repos.*;
 import lombok.RequiredArgsConstructor;
@@ -223,33 +224,95 @@ public byte[] downloadInvoice(Long uid, Long id) {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
     }
 
-    OrderDto toDto(OrderEntity o) {
-        RiderDto rider = o.getRiderId() == null ? null : riders.findById(o.getRiderId())
-                .map(x -> new RiderDto(x.getName(), x.getPhone(), x.getVehicle())).orElse(null);
+        OrderDto toDto(OrderEntity o) {
+        Rider riderEntity = o.getRiderId() == null
+                ? null
+                : riders.findById(o.getRiderId()).orElse(null);
+
+        RiderDto rider = riderEntity == null
+                ? null
+                : new RiderDto(
+                        riderEntity.getName(),
+                        riderEntity.getPhone(),
+                        riderEntity.getVehicle()
+                );
+
+        TrackingDto tracking = new TrackingDto(
+                false,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+
+        // Expose live tracking only while the order is out for delivery.
+        if ("OUT_FOR_DELIVERY".equals(o.getStatus().name())
+                && riderEntity != null) {
+
+            Instant now = Instant.now();
+            Instant locationUpdatedAt = riderEntity.getLocationUpdatedAt();
+
+            boolean locationFresh = locationUpdatedAt != null
+                    && !locationUpdatedAt.isBefore(now.minusSeconds(60))
+                    && !locationUpdatedAt.isAfter(now.plusSeconds(30));
+
+            boolean hasRiderCoordinates = riderEntity.getLatitude() != null
+                    && riderEntity.getLongitude() != null;
+
+            if (locationFresh && hasRiderCoordinates) {
+                Restaurant restaurant = restaurants.findById(o.getRestaurantId())
+                        .orElse(null);
+
+                tracking = new TrackingDto(
+                        true,
+                        restaurant == null ? null : restaurant.getLat(),
+                        restaurant == null ? null : restaurant.getLon(),
+                        o.getLat(),
+                        o.getLon(),
+                        riderEntity.getLatitude(),
+                        riderEntity.getLongitude(),
+                        locationUpdatedAt
+                );
+            }
+        }
+
         List<OrderItemDto> items = o.getItems().stream()
-                .map(i -> new OrderItemDto(i.getMenuItemId(), i.getName(), i.getPortion(), i.getPrice(), i.getQty(), i.isVeg())).toList();
+                .map(i -> new OrderItemDto(
+                        i.getMenuItemId(),
+                        i.getName(),
+                        i.getPortion(),
+                        i.getPrice(),
+                        i.getQty(),
+                        i.isVeg()
+                ))
+                .toList();
+
         return new OrderDto(
-        o.getId(),
-        "FD" + (10000 + o.getId()),
-        o.getRestaurantId(),
-        o.getRestaurantName(),
-        o.getStatus().name(),
-        items,
-        o.getItemTotal(),
-        o.getDeliveryFee(),
-        o.getTaxes(),
-        o.getDiscount(),
-        o.getCouponCode(),
-        o.getTotal(),
-        o.getPaymentMethod(),
-        o.getAddress(),
-        o.getDeliveryCode(),
-        o.getCreatedAt(),
-        o.getStatusUpdatedAt(),
-        rider,
-        o.getStatus().cancellable(),
-        o.getCancelReason(),
-        o.getRiderRating()
-);
+                o.getId(),
+                "FD" + (10000 + o.getId()),
+                o.getRestaurantId(),
+                o.getRestaurantName(),
+                o.getStatus().name(),
+                items,
+                o.getItemTotal(),
+                o.getDeliveryFee(),
+                o.getTaxes(),
+                o.getDiscount(),
+                o.getCouponCode(),
+                o.getTotal(),
+                o.getPaymentMethod(),
+                o.getAddress(),
+                o.getDeliveryCode(),
+                o.getCreatedAt(),
+                o.getStatusUpdatedAt(),
+                rider,
+                o.getStatus().cancellable(),
+                o.getCancelReason(),
+                o.getRiderRating(),
+                tracking
+        );
     }
 }

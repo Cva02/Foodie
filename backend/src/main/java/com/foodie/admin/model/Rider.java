@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.Instant;
 
 /** A delivery rider (MySQL table `riders`). */
 @Entity
@@ -38,7 +39,8 @@ private String servicePinCodes;
           // ONLINE | ON_DELIVERY | OFFLINE | PENDING | REJECTED | SUSPENDED
 
     private Double latitude;
-private Double longitude;
+    private Double longitude;
+    private Instant locationUpdatedAt;
     @Column(length = 1000)
     private String statusNote;
     private double rating;
@@ -86,6 +88,7 @@ public String getServicePinCodes() { return servicePinCodes; }
 public String getStatus() { return status; }
 public Double getLatitude() { return latitude; }
 public Double getLongitude() { return longitude; }
+public Instant getLocationUpdatedAt() { return locationUpdatedAt; }
     public String getStatusNote() { return statusNote; }
     public double getRating() { return rating; }
     public int getTotalDeliveries() { return totalDeliveries; }
@@ -123,6 +126,7 @@ public boolean servesPinCode(String pinCode) {
 public void updateLocation(double latitude, double longitude) {
     this.latitude = latitude;
     this.longitude = longitude;
+    this.locationUpdatedAt = Instant.now();
 }
 
     public void updateProfile(String name, String phone, String vehicle,
